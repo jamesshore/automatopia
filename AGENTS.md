@@ -6,7 +6,7 @@ For speed, this is an incremental build. If a test or lint doesn't run, that mea
 
 # Design
 
-The first time you work on a file, look at several nearby files for examples of expected design style. Summarize any new lessons about my design principles and wait for me to confirm before making any changes to that file.
+Follow the existing design and style conventions carefully. Before making changes to a file, perform a survey of other similar files and use them as a point of comparison.
 
 Within functions, use blank lines to clarify intent. Organize functions and methods with central concepts first and special cases coming later, and related functions/methods placed next to each other.
 
