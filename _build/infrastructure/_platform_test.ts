@@ -26,6 +26,11 @@ export default describe(() => {
 		assert.equal(platform.eol, os.EOL);
 	});
 
+	it("provides the estimated maximum number of CPU threads to run simultaneously", () => {
+		const platform = Platform.create();
+		assert.equal(platform.availableParallelism, os.availableParallelism());
+	});
+
 	describe("nulled object", () => {
 
 		it("provides defaults", () => {
@@ -34,6 +39,7 @@ export default describe(() => {
 			assert.equal(platform.architecture, "nulled_architecture");
 			assert.equal(platform.nodeVersion, "nulled_version");
 			assert.equal(platform.eol, "\n");
+			assert.equal(platform.availableParallelism, 42);
 		});
 
 		it("can be configured", () => {
@@ -41,13 +47,15 @@ export default describe(() => {
 				os: "my_os",
 				arch: "my_arch",
 				nodeVersion: "my_version",
-				eol: "my_eol"
+				eol: "my_eol",
+				availableParallelism: 999
 			});
 
 			assert.equal(platform.os, "my_os");
 			assert.equal(platform.architecture, "my_arch");
 			assert.equal(platform.nodeVersion, "my_version");
 			assert.equal(platform.eol, "my_eol");
+			assert.equal(platform.availableParallelism, 999);
 		});
 
 	});

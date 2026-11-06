@@ -10,6 +10,7 @@ interface NarrowedProcess {
 
 interface NarrowedOs {
 	EOL: string;
+	availableParallelism(): number;
 }
 
 export interface NulledPlatformOptions {
@@ -17,6 +18,7 @@ export interface NulledPlatformOptions {
 	arch?: string;
 	nodeVersion?: string;
 	eol?: string;
+	availableParallelism?: number;
 }
 
 /** The operating system running the current process. */
@@ -40,6 +42,7 @@ export default class Platform {
 	 * @param {string} [options.arch="nulled_architecture"] The simulated processor architecture.
 	 * @param {string} [options.nodeVersion="nulled_version"] The simulated Node.js version.
 	 * @param {string} [options.eol="\n"] The simulated end-of-line marker.
+	 * @param {number} [options.availableParallelism=42] The simulated available parallelism.
 	 * @returns {Platform} the simulated platform.
 	 */
 	static createNull(options?: NulledPlatformOptions): Platform {
@@ -59,19 +62,33 @@ export default class Platform {
 		return this.#process.platform;
 	}
 
-	/** @returns the processor architecture (equivalent to `process.arch`). */
+	/**
+	 *  @returns the processor architecture (equivalent to `process.arch`).
+	 */
 	get architecture(): string {
 		return this.#process.arch;
 	}
 
-	/** @returns the Node.js version (equivalent to `process.version`). */
+	/**
+	 *  @returns the Node.js version (equivalent to `process.version`).
+	 */
 	get nodeVersion(): string {
 		return this.#process.version;
 	}
 
-	/** @returns the operating system end-of-line marker (equivalent to `os.EOL`). */
+	/**
+	 *  @returns the operating system end-of-line marker (equivalent to `os.EOL`).
+	 */
 	get eol(): string {
 		return this.#os.EOL;
+	}
+
+	/**
+	 *  @returns the estimated maximum number of CPU threads to run simultaneously (equivalent to
+	 * `os.availableParallelism()`).
+	 */
+	get availableParallelism(): number {
+		return this.#os.availableParallelism();
 	}
 
 }
@@ -94,8 +111,17 @@ class NullProcess implements NarrowedProcess {
 
 class NullOs implements NarrowedOs {
 	readonly EOL: string;
+	readonly #availableParallelism: number;
 
-	constructor({ eol = "\n" }: NulledPlatformOptions = {}) {
+	constructor({
+		eol = "\n",
+		availableParallelism = 42
+	}: NulledPlatformOptions = {}) {
 		this.EOL = eol;
+		this.#availableParallelism = availableParallelism;
+	}
+
+	availableParallelism(): number {
+		return this.#availableParallelism;
 	}
 }
