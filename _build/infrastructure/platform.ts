@@ -3,11 +3,13 @@
 interface NarrowedProcess {
 	platform: string;
 	arch: string;
+	version: string;
 }
 
 export interface NulledPlatformOptions {
 	os?: string;
 	arch?: string;
+	nodeVersion?: string;
 }
 
 /** The operating system running the current process. */
@@ -28,6 +30,7 @@ export default class Platform {
 	 * @param {object} [options] Options for the simulated platform.
 	 * @param {string} [options.os="darwin"] The simulated operating system name.
 	 * @param {string} [options.arch="arm64"] The simulated processor architecture.
+	 * @param {string} [options.nodeVersion="v22.0.0"] The simulated Node.js version.
 	 * @returns { Process } the simulated platform
 	 */
 	static createNull(options?: NulledPlatformOptions): Platform {
@@ -51,17 +54,25 @@ export default class Platform {
 		return this.#process.arch;
 	}
 
+	/** @returns the Node.js version (equivalent to `process.version`). */
+	get nodeVersion(): string {
+		return this.#process.version;
+	}
+
 }
 
 class NullProcess implements NarrowedProcess {
 	readonly platform: string;
 	readonly arch: string;
+	readonly version: string;
 
 	constructor({
-		os = "darwin",
-		arch = "arm64",
+		os = "nulled_os",
+		arch = "nulled_architecture",
+		nodeVersion = "nulled_version",
 	}: NulledPlatformOptions = {}) {
 		this.platform = os;
 		this.arch = arch;
+		this.version = nodeVersion;
 	}
 }
