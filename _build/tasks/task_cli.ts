@@ -153,7 +153,9 @@ export default class TaskCli {
 		const rows = tasks.listTasks().map(({ name, description, options }) => ({
 			name,
 			description,
-			options: Object.entries(options ?? {}).map(([ optionName, spec ]) => optionRow(optionName, spec)),
+			options: Object.entries(options ?? {})
+				.sort(([ name1 ], [ name2 ]) => name1.localeCompare(name2))
+				.map(([ optionName, spec ]) => optionRow(optionName, spec)),
 		}));
 		const maxTaskLength = rows.reduce((max, row) => Math.max(max, row.name.length), 0);
 		const maxOptionLength = maxLabelLength(rows.flatMap(row => row.options));

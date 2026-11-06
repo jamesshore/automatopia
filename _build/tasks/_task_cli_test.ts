@@ -275,7 +275,7 @@ export default describe(() => {
 
 	describe("Command-line help", () => {
 
-		it("displays available tasks and options when --help or -h provided", async () => {
+		it("displays available tasks (in the order added) and options when --help or -h provided", async () => {
 			await assertTasksShown("--help");
 			await assertTasksShown("-h");
 
@@ -303,7 +303,7 @@ export default describe(() => {
 			}
 		});
 
-		it("displays global options", async () => {
+		it("displays global options in alphabetical order", async () => {
 			const globalOptions = {
 				myOption: { type: "boolean", description: "my option" },
 				withShortName: { type: "boolean", short: "w", description: "with short name" },
@@ -349,13 +349,14 @@ export default describe(() => {
 			]);
 		});
 
-		it("displays task-specific options", async () => {
+		it("displays task-specific options in alphabetical order", async () => {
 			const { tasks, cli, stdout } = createCli({ args: [ "--help" ] });
 			tasks.defineTask("task1", () => {});
 			tasks.defineTask("task2", () => {});
 			tasks.setDescriptions({ task1: "first task", task2: "second task" });
 
 			tasks.setCommandLineOptions({
+				zzz: { type: "boolean", tasks: [ "task2" ]},
 				option1: { type: "boolean", short: "a", description: "option 1", tasks: [ "task1", "task2" ] },
 				option2: { type: "string", description: "option 2", tasks: [ "task2" ] },
 			});
@@ -369,6 +370,7 @@ export default describe(() => {
 				`${Colors.white.bold("task2           ")}  second task\n`,
 				`  ${Colors.white.bold("--option1 (-a)  ")}  option 1\n`,
 				`  ${Colors.white.bold("--option2=…     ")}  option 2\n`,
+				`  ${Colors.white.bold("--zzz           ")}  \n`,
 				"\n",
 			]);
 		});
