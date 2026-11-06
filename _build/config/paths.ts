@@ -52,6 +52,7 @@ export default class Paths {
 		return [
 			`${rootDir}/_build/**`,
 			`${this.packageJson}`,
+			`${rootDir}/package-lock.json`,
 		];
 	}
 
