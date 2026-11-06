@@ -94,16 +94,18 @@ export default class TaskCli {
 		buildFnAsync: (commands: string[], options: CommandLineOptions) => void | Promise<void>,
 	): Promise<string | null> {
 		ensure.signature(arguments, [ Tasks, String, String, Function ]);
+		const startTime = this.#clock.now();
 
-		const result = this.#analyzeCommandLine(tasks, failureMessage);
-		if (result === null) return CLI_FAILURE;
+		const commandLine = this.#analyzeCommandLine(tasks, failureMessage, startTime);
+		if (commandLine === null) return CLI_FAILURE;
 
 		return await this.#executeBuildAsync(
 			tasks,
-			result.commands,
-			result.options,
+			commandLine.commands,
+			commandLine.options,
 			successMessage,
 			failureMessage,
+			startTime,
 			buildFnAsync,
 		);
 	}
@@ -114,6 +116,7 @@ export default class TaskCli {
 		options: CommandLineOptions,
 		successMessage: string,
 		failureMessage: string,
+		startTime: number,
 		buildFnAsync: (commands: string[], options: CommandLineOptions) => void | Promise<void>,
 	): Promise<string | null> {
 		const stdout = this.#stdout;
@@ -121,16 +124,15 @@ export default class TaskCli {
 		tasks.on(Tasks.TASK_EVENT, writeTaskEvent);
 
 		try {
-			const startTime = this.#clock.now();
 			await buildFnAsync(commands, options);
-			this.#writeSuccess(successMessage, this.#clock.millisecondsSince(startTime) / 1000);
+			this.#writeSuccess(successMessage, startTime);
 			return null;
 		}
 		catch (err) {
 			ensure.error(err);
 
 			const showStack = options.debug === true || !(err instanceof TaskError);
-			this.#writeFailure(failureMessage, showStack ? err.stack! : err.message);
+			this.#writeFailure(failureMessage, showStack ? err.stack : err.message, startTime);
 			return (err as ErrorWithFailedTask).failedTask ?? BUILD_FAILURE;
 		}
 		finally {
@@ -155,13 +157,13 @@ export default class TaskCli {
 		}
 	}
 
-	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string) {
+	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string, startTime: number) {
 		tasks = tasks.withReservedOptions(RESERVED_OPTIONS);
 
 		const parserOptions = tasks.parserOptionsSpec;
 		const { commands, options, error } = this.#commandLine.parse(parserOptions);
 		if (error !== undefined) {
-			this.#writeFailure(failureMessage, error);
+			this.#writeFailure(failureMessage, error, startTime);
 			return null;
 		}
 
@@ -169,7 +171,7 @@ export default class TaskCli {
 		const unknownTasks = commands.filter(task => !tasks.hasTask(task));
 
 		if (unknownTasks.length !== 0) {
-			this.#writeFailure(failureMessage, `Unknown task(s): ${unknownTasks.join(", ")}`);
+			this.#writeFailure(failureMessage, `Unknown task(s): ${unknownTasks.join(", ")}`, startTime);
 			return null;
 		}
 		else if (commands.length === 0 || options.help === true) {
@@ -181,20 +183,24 @@ export default class TaskCli {
 		}
 	}
 
-	#writeSuccess(successMessage: string, elapsedSeconds: number): void {
+	#writeSuccess(successMessage: string, elapsedMilliseconds: number): void {
 		this.#stdout.write(
 			"\n" +
-			Colors.brightGreen.inverse(`   ${successMessage}   `) + "\n" +
-			`(${elapsedSeconds.toFixed(2)}s)\n`,
+			Colors.brightGreen.inverse(`   ${successMessage}   `) + " " + this.#renderTime(elapsedMilliseconds) + "\n",
 		);
 	}
 
-	#writeFailure(failureMessage: string, message: string): void {
+	#writeFailure(failureMessage: string, message: string, startTime: number): void {
 		this.#stdout.write(
 			"\n" +
-			Colors.brightRed.inverse(`   ${failureMessage}   `) + "\n" +
+			Colors.brightRed.inverse(`   ${failureMessage}   `) + " " + this.#renderTime(startTime) + "\n" +
 			Colors.brightRed.bold(message) + "\n",
 		);
+	}
+
+	#renderTime(startTime: number) {
+		const elapsedSeconds = (this.#clock.millisecondsSince(startTime) / 1000).toFixed(2);
+		return Colors.brightWhite.dim(`(${elapsedSeconds}s)`);
 	}
 
 	#showHelp<T>(tasks: Tasks<T>): void {

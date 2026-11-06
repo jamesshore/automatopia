@@ -140,7 +140,7 @@ export default describe(() => {
 
 			assert.equal(stdout, [
 				"\n" +
-				Colors.brightRed.inverse("   my failure message   ") + "\n" +
+				Colors.brightRed.inverse("   my failure message   ") + " " + Colors.brightWhite.dim("(0.00s)") + "\n" +
 				Colors.brightRed.bold("Unknown option '--no-such-option'") + "\n",
 			]);
 			assert.isUndefined(taskNames, "should not have run any tasks");
@@ -164,17 +164,16 @@ export default describe(() => {
 
 			assert.equal(returnValue, null, "should have no failed task");
 			assert.equal(stdout, [
-				"\n" +
-				Colors.brightGreen.inverse("   my message   ") + "\n" +
-				"(1.24s)\n",
+				`\n${Colors.brightGreen.inverse("   my message   ")} ${Colors.brightWhite.dim("(1.24s)")}\n`,
 			]);
 		});
 
-		it("displays failure banner when build throws exception", async () => {
-			const { tasks, cli, stdout } = createCli();
+		it("displays failure banner and elapsed time when build throws exception", async () => {
+			const { tasks, cli, stdout, clock } = createCli();
 			tasks.defineTask("default", IRRELEVANT_FN);
 
-			const buildFnAsync = () => {
+			const buildFnAsync = async () => {
+				await clock.tickAsync(1237);
 				throw new Error("my error");
 			};
 
@@ -184,7 +183,7 @@ export default describe(() => {
 			assert.includes(stdout[0], " at ", "should contain stack trace");
 			assert.includes(stdout[0],
 				"\n" +
-				Colors.brightRed.inverse("   my message   ") + "\n"
+				Colors.brightRed.inverse("   my message   ") + " " + Colors.brightWhite.dim("(1.24s)") + "\n"
 			);
 		});
 
@@ -200,8 +199,8 @@ export default describe(() => {
 
 			assert.equal(stdout, [
 				"\n" +
-				Colors.brightRed.inverse("   my failure message   ") + "\n" +
-				Colors.brightRed.bold("my_failure") + "\n"
+				Colors.brightRed.inverse("   my failure message   ") + " " + Colors.brightWhite.dim("(0.00s)") + "\n" +
+				Colors.brightRed.bold("my_failure") + "\n",
 			]);
 		});
 
@@ -265,8 +264,7 @@ export default describe(() => {
 				Colors.white.inverse("end: child_task (0.20s)\n"),
 				Colors.white.inverse("end: parent_task (0.10s)\n"),
 				"\n" +
-				Colors.brightGreen.inverse(`   my success   `) + "\n" +
-				"(1.00s)\n",
+				Colors.brightGreen.inverse(`   my success   `) + " " + Colors.brightWhite.dim("(1.00s)") + "\n",
 			]);
 		});
 
@@ -393,7 +391,7 @@ export default describe(() => {
 
 			assert.equal(stdout, [
 				"\n" +
-				Colors.brightRed.inverse("   my failure message   ") + "\n" +
+				Colors.brightRed.inverse("   my failure message   ") + " " + Colors.brightWhite.dim("(0.00s)") + "\n" +
 				Colors.brightRed.bold("Unknown task(s): no_task1, no_task2") + "\n",
 			]);
 			assert.isUndefined(taskNames, "should not have run any tasks");
