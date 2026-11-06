@@ -2,6 +2,7 @@
 
 import { assert, describe, it } from "../util/tests.ts";
 import Platform from "./platform.ts";
+import os from "node:os";
 
 export default describe(() => {
 
@@ -20,6 +21,11 @@ export default describe(() => {
 		assert.equal(platform.nodeVersion, process.version);
 	});
 
+	it("provides the end-of-line marker", () => {
+		const platform = Platform.create();
+		assert.equal(platform.eol, os.EOL);
+	});
+
 	describe("nulled object", () => {
 
 		it("provides defaults", () => {
@@ -27,18 +33,21 @@ export default describe(() => {
 			assert.equal(platform.os, "nulled_os");
 			assert.equal(platform.architecture, "nulled_architecture");
 			assert.equal(platform.nodeVersion, "nulled_version");
+			assert.equal(platform.eol, "\n");
 		});
 
 		it("can be configured", () => {
 			const platform = Platform.createNull({
 				os: "my_os",
 				arch: "my_arch",
-				nodeVersion: "my_version"
+				nodeVersion: "my_version",
+				eol: "my_eol"
 			});
 
 			assert.equal(platform.os, "my_os");
 			assert.equal(platform.architecture, "my_arch");
 			assert.equal(platform.nodeVersion, "my_version");
+			assert.equal(platform.eol, "my_eol");
 		});
 
 	});
