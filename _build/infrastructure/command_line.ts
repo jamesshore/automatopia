@@ -66,7 +66,7 @@ export default class CommandLine {
 	static createNull({ args = [] }: NulledCommandLineOptions = {}): CommandLine {
 		ensure.signature(arguments, [[ undefined, { args: Array } ]]);
 
-		return new CommandLine(new NullProcess(args));
+		return new CommandLine(new ProcessStub(args));
 	}
 
 	/** For internal use only. (Use a factory method instead.) */
@@ -132,7 +132,7 @@ export default class CommandLine {
 
 
 
-class NullProcess implements NarrowedProcess {
+class ProcessStub implements NarrowedProcess {
 
 	readonly #args: string[];
 

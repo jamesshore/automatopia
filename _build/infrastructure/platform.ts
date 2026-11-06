@@ -58,7 +58,7 @@ export default class Platform {
 	 * @returns {Platform} the simulated platform.
 	 */
 	static createNull(options?: NulledPlatformOptions): Platform {
-		return new Platform(new NullProcess(options), new NullOs(options));
+		return new Platform(new ProcessStub(options), new OsStub(options));
 	}
 
 	/** Do not use. (Use a factory method instead.) */
@@ -133,7 +133,7 @@ export default class Platform {
 
 }
 
-class NullProcess implements NarrowedProcess {
+class ProcessStub implements NarrowedProcess {
 	readonly platform: string;
 	readonly arch: string;
 	readonly version: string;
@@ -149,7 +149,7 @@ class NullProcess implements NarrowedProcess {
 	}
 }
 
-class NullOs implements NarrowedOs {
+class OsStub implements NarrowedOs {
 	readonly EOL: string;
 	readonly devNull: string;
 	readonly #availableParallelism: number;

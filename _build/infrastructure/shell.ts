@@ -86,7 +86,7 @@ export default class Shell {
 	 * @returns {Shell} The Nulled wrapper.
 	 */
 	static createNull(options?: NulledShellOptions): Shell {
-		return new Shell(new NullChildProcess(options), ConsoleOutput.createNull(), ConsoleOutput.createNull());
+		return new Shell(new ChildProcessStub(options), ConsoleOutput.createNull(), ConsoleOutput.createNull());
 	}
 
 	/** For internal use only. (Use a factory method instead.) */
@@ -209,7 +209,7 @@ export default class Shell {
 }
 
 
-class NullChildProcess implements NarrowedChildProcess {
+class ChildProcessStub implements NarrowedChildProcess {
 	readonly #options: NulledShellOptions;
 
 	constructor(options: NulledShellOptions = []) {
@@ -223,12 +223,12 @@ class NullChildProcess implements NarrowedChildProcess {
 		this.#options = options;
 	}
 
-	spawn(): NullChild {
-		return new NullChild(this.#options.shift());
+	spawn(): ChildStub {
+		return new ChildStub(this.#options.shift());
 	}
 }
 
-class NullChild implements NarrowedChild {
+class ChildStub implements NarrowedChild {
 	readonly stdout: EventEmitter;
 	readonly stderr: EventEmitter;
 	readonly exitCode: number;

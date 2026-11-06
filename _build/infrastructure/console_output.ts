@@ -40,7 +40,7 @@ export default class ConsoleOutput {
 	 */
 	static createNull(): ConsoleOutput {
 		ensure.signature(arguments, []);
-		return new ConsoleOutput(new NullStream());
+		return new ConsoleOutput(new StreamStub());
 	}
 
 	/** For internal use only. (Use a factory method instead.) */
@@ -72,6 +72,6 @@ export default class ConsoleOutput {
 
 }
 
-class NullStream implements OutputStream {
+class StreamStub implements OutputStream {
 	write(): void {}
 }
