@@ -10,7 +10,11 @@ interface NarrowedProcess {
 
 interface NarrowedOs {
 	EOL: string;
+	devNull: string;
 	availableParallelism(): number;
+	homedir(): string;
+	hostname(): string;
+	tmpdir(): string;
 }
 
 export interface NulledPlatformOptions {
@@ -19,6 +23,10 @@ export interface NulledPlatformOptions {
 	nodeVersion?: string;
 	eol?: string;
 	availableParallelism?: number;
+	devNull?: string;
+	homeDir?: string;
+	hostname?: string;
+	tempDir?: string;
 }
 
 /** The operating system running the current process. */
@@ -43,6 +51,10 @@ export default class Platform {
 	 * @param {string} [options.nodeVersion="nulled_version"] The simulated Node.js version.
 	 * @param {string} [options.eol="\n"] The simulated end-of-line marker.
 	 * @param {number} [options.availableParallelism=42] The simulated available parallelism.
+	 * @param {string} [options.devNull="nulled_dev_null"] The simulated null device path.
+	 * @param {string} [options.homeDir="nulled_home_dir"] The simulated home directory path.
+	 * @param {string} [options.hostname="nulled_hostname"] The simulated host name.
+	 * @param {string} [options.tempDir="nulled_temp_dir"] The simulated temporary directory path.
 	 * @returns {Platform} the simulated platform.
 	 */
 	static createNull(options?: NulledPlatformOptions): Platform {
@@ -91,6 +103,34 @@ export default class Platform {
 		return this.#os.availableParallelism();
 	}
 
+	/**
+	 * @returns the path to the null device (equivalent to `os.devNull`).
+	 */
+	get devNull(): string {
+		return this.#os.devNull;
+	}
+
+	/**
+	 * @returns the current user's home directory (equivalent to `os.homedir()`).
+	 */
+	get homeDir(): string {
+		return this.#os.homedir();
+	}
+
+	/**
+	 * @returns the operating system host name (equivalent to `os.hostname()`).
+	 */
+	get hostname(): string {
+		return this.#os.hostname();
+	}
+
+	/**
+	 * @returns the default temporary directory (equivalent to `os.tmpdir()`).
+	 */
+	get tempDir(): string {
+		return this.#os.tmpdir();
+	}
+
 }
 
 class NullProcess implements NarrowedProcess {
@@ -111,17 +151,41 @@ class NullProcess implements NarrowedProcess {
 
 class NullOs implements NarrowedOs {
 	readonly EOL: string;
+	readonly devNull: string;
 	readonly #availableParallelism: number;
+	readonly #homeDir: string;
+	readonly #hostname: string;
+	readonly #tempDir: string;
 
 	constructor({
 		eol = "\n",
-		availableParallelism = 42
+		availableParallelism = 42,
+		devNull = "nulled_dev_null",
+		homeDir = "nulled_home_dir",
+		hostname = "nulled_hostname",
+		tempDir = "nulled_temp_dir"
 	}: NulledPlatformOptions = {}) {
 		this.EOL = eol;
+		this.devNull = devNull;
 		this.#availableParallelism = availableParallelism;
+		this.#homeDir = homeDir;
+		this.#hostname = hostname;
+		this.#tempDir = tempDir;
 	}
 
 	availableParallelism(): number {
 		return this.#availableParallelism;
+	}
+
+	homedir(): string {
+		return this.#homeDir;
+	}
+
+	hostname(): string {
+		return this.#hostname;
+	}
+
+	tmpdir(): string {
+		return this.#tempDir;
 	}
 }
