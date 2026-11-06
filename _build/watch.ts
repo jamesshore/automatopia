@@ -8,6 +8,7 @@ import Shell from "./infrastructure/shell.ts";
 import Paths from "./config/paths.ts";
 import FileSystem from "./infrastructure/file_system.ts";
 import Clock from "./infrastructure/clock.ts";
+import Platform from "./infrastructure/platform.ts";
 import TaskCli from "./tasks/task_cli.ts";
 import path from "node:path";
 
@@ -17,7 +18,8 @@ const DEBOUNCE_MS = 100;
 
 const args = process.argv.slice(2);
 const clock = Clock.create();
-const noOutputShell = Shell.createSilent();
+const platform = Platform.create();
+const silentShell = Shell.createSilent();
 
 let fileTreeChanged = false;
 let restart = false;
@@ -90,17 +92,17 @@ async function playBuildResultSoundAsync(buildResult: string | null): Promise<vo
 async function playSoundAsync(filename: string): Promise<void> {
 	try {
 		const file = path.resolve(import.meta.dirname, filename);
-		if (process.platform === "darwin") {
+		if (platform.os === "darwin") {
 			// MacOS has a built-in 'afplay' command
-			await noOutputShell.execAsync("afplay", file, "--volume", "0.3");
+			await silentShell.execAsync("afplay", file, "--volume", "0.3");
 		}
-		else if(process.platform === 'win32') {
+		else if(platform.os === 'win32') {
 			// Use Powershell to create a Media.SoundPlayer .Net object. (Only works on .wav files.)
-			await noOutputShell.execAsync(`powershell`, '-c', `(New-Object Media.SoundPlayer "${file}").PlaySync();`);
+			await silentShell.execAsync(`powershell`, '-c', `(New-Object Media.SoundPlayer "${file}").PlaySync();`);
 		}
 		else {
 			// aplay is part of the alsa-utils package
-			await noOutputShell.execAsync("aplay", file);
+			await silentShell.execAsync("aplay", file);
 		}
 	}
 	catch {
