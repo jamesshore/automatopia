@@ -29,8 +29,9 @@ export function unreachable(message?: string): never {
  * Runtime assertion that exceptions are Error objects. Throws the original value if it isn't an Error.
  * @param {unknown} err The exception to check
  */
-export function error(err: unknown): asserts err is Error {
+export function error(err: unknown): asserts err is Error & { stack: string } {
 	if (!(err instanceof Error)) throw err;
+	if (!("stack" in err) || typeof err.stack !== "string") throw err;
 }
 
 /**

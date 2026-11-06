@@ -35,12 +35,17 @@ export default describe(() => {
 			assertEnsureError(defined(undefined, "name"), "name was not defined");
 		});
 
-		it("checks if an exception is an Error object", () => {
+		it("checks if an exception is an Error object (with string 'stack' field)", () => {
 			const error = wrap(ensure.error);
+
+			const noStack = new Error("no 'stack' field");
+			delete noStack.stack;
 
 			assert.notError(error(new Error("failure")));
 			assert.notError(error(new TypeError("failure")));
 			assertEnsureError(error("not an Error object"), "not an Error object");
+			assertEnsureError(error(noStack, "no 'stack' field"));
+			assertEnsureError(error(Object.assign(new Error("non-string 'stack'"), { stack: 123 }), "non-string 'stack'"));
 		});
 
 		it("checks if an exception is a Node Error object (with string 'code' field)", () => {
@@ -261,7 +266,6 @@ function wrap<T extends Function>(fn: T): (...args: unknown[]) => T {
 function assertEnsureError(fn: Function, expectedRegexOrExactString?: RegExp | string, message?: string) {
 	try {
 		fn();
-		assert.fail("Expected exception");
 	}
 	catch (err) {
 		if (!(err instanceof Error)) {
@@ -281,4 +285,5 @@ function assertEnsureError(fn: Function, expectedRegexOrExactString?: RegExp | s
 		assert.notIncludes(typedErr.stack, "ensure.ts", "should filter stack trace");
 		return;
 	}
+	assert.fail("Expected exception");
 }
