@@ -366,11 +366,11 @@ export default describe(() => {
 			assert.equal(stdout.slice(3), [
 				`\n${Colors.brightWhite.underline("Tasks:")}\n`,
 				`${Colors.white.bold("task1           ")}  first task\n`,
-				`  ${Colors.white.bold("--option1 (-a)  ")}  option 1\n`,
+				`${Colors.white.bold("  --option1 (-a)")}    option 1\n`,
 				`${Colors.white.bold("task2           ")}  second task\n`,
-				`  ${Colors.white.bold("--option1 (-a)  ")}  option 1\n`,
-				`  ${Colors.white.bold("--option2=…     ")}  option 2\n`,
-				`  ${Colors.white.bold("--zzz           ")}  \n`,
+				`${Colors.white.bold("  --option1 (-a)")}    option 1\n`,
+				`${Colors.white.bold("  --option2=…   ")}    option 2\n`,
+				`${Colors.white.bold("  --zzz         ")}    \n`,
 				"\n",
 			]);
 		});

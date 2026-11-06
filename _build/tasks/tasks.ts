@@ -145,7 +145,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	/**
 	 * @returns {CommandLineOptionsSpec} The global option specifications, or an empty object if none have been defined.
 	 */
-	get globalOptionsSpec(): CommandLineOptionsSpec {
+	get globalOptions(): CommandLineOptionsSpec {
 		const globalOptions = Object.fromEntries(
 			Object.entries(this.#options).filter(([ , spec ]) => spec.tasks === undefined),
 		);
@@ -278,7 +278,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	/**
 	 * Provides a list of all defined tasks with their descriptions and task-specific options. Tasks without a
 	 * description or options have an empty string or object, respectively. Global options are available from
-	 * {@link Tasks#globalOptionsSpec}.
+	 * {@link Tasks#globalOptions}.
 	 * @returns {TaskDescription[]} Each task in the order it was added.
 	 */
 	listTasks(): TaskDescription[] {

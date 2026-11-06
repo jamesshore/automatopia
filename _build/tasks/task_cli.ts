@@ -20,6 +20,8 @@ const RESERVED_OPTIONS = {
 	debug: { type: "boolean", description: "Show extra details, including error stack traces" },
 } as const;
 
+type HelpRow = { label: string; description: string };
+
 /**
  * A command-line interface (CLI) for running tasks.
  * @see Tasks
@@ -106,72 +108,6 @@ export default class TaskCli {
 		);
 	}
 
-	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string) {
-		tasks = tasks.withReservedOptions(RESERVED_OPTIONS);
-
-		const parserOptions = tasks.parserOptionsSpec;
-		const { commands, options, error } = this.#commandLine.parse(parserOptions);
-		if (error !== undefined) {
-			writeFailure(this.#stdout, failureMessage, error);
-			return null;
-		}
-
-		if (commands.length === 0 && tasks.hasTask("default")) commands.push("default");
-		const unknownTasks = determineUnknownTasks(tasks, commands);
-
-		if (unknownTasks !== "") {
-			writeFailure(this.#stdout, failureMessage, `Unknown task(s): ${unknownTasks}`);
-			return null;
-		}
-		else if (commands.length === 0 || options.help === true) {
-			this.#showHelp(tasks);
-			return null;
-		}
-		else {
-			return { commands, options };
-		}
-	}
-
-	#showHelp<T>(tasks: Tasks<T>): void {
-		this.#showGlobalOptions(tasks);
-		this.#showTasks(tasks);
-		this.#stdout.write("\n");
-	}
-
-	#showGlobalOptions<T>(tasks: Tasks<T>) {
-		this.#stdout.write(`\n${Colors.brightWhite.underline("Global options:")}\n`);
-		const globalOptions = Object.entries(tasks.globalOptionsSpec)
-			.sort(([ name1 ], [ name2 ]) => name1.localeCompare(name2))
-			.map(([ name, spec ]) => optionRow(name, spec));
-
-		const width = maxLabelLength(globalOptions);
-		globalOptions.forEach(row => this.#writeHelpRow(row, width));
-	}
-
-	#showTasks<T>(tasks: Tasks<T>) {
-		this.#stdout.write(`\n${Colors.brightWhite.underline("Tasks:")}\n`);
-		const rows = tasks.listTasks().map(({ name, description, options }) => ({
-			name,
-			description,
-			options: Object.entries(options ?? {})
-				.sort(([ name1 ], [ name2 ]) => name1.localeCompare(name2))
-				.map(([ optionName, spec ]) => optionRow(optionName, spec)),
-		}));
-		const maxTaskLength = rows.reduce((max, row) => Math.max(max, row.name.length), 0);
-		const maxOptionLength = maxLabelLength(rows.flatMap(row => row.options));
-
-		rows.forEach(({ name, description, options }) => {
-			const taskWidth = Math.max(maxTaskLength, maxOptionLength === 0 ? 0 : maxOptionLength + 2);
-			this.#writeHelpRow({ label: name, description }, taskWidth);
-			options.forEach(option => this.#writeHelpRow(option, maxOptionLength + 2, "  "));
-		});
-	}
-
-	#writeHelpRow(row: HelpRow, width: number, indent = ""): void {
-		const label = Colors.white.bold(row.label.padEnd(width));
-		this.#stdout.write(`${indent}${label}  ${row.description}\n`);
-	}
-
 	async #executeBuildAsync<T_TaskParameters>(
 		tasks: Tasks<T_TaskParameters>,
 		commands: string[],
@@ -187,14 +123,14 @@ export default class TaskCli {
 		try {
 			const startTime = this.#clock.now();
 			await buildFnAsync(commands, options);
-			writeSuccess(stdout, successMessage, this.#clock.millisecondsSince(startTime) / 1000);
+			this.#writeSuccess(successMessage, this.#clock.millisecondsSince(startTime) / 1000);
 			return null;
 		}
 		catch (err) {
 			ensure.error(err);
 
 			const showStack = options.debug === true || !(err instanceof TaskError);
-			writeFailure(stdout, failureMessage, showStack ? err.stack! : err.message);
+			this.#writeFailure(failureMessage, showStack ? err.stack! : err.message);
 			return (err as ErrorWithFailedTask).failedTask ?? BUILD_FAILURE;
 		}
 		finally {
@@ -218,38 +154,95 @@ export default class TaskCli {
 			}
 		}
 	}
+
+	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string) {
+		tasks = tasks.withReservedOptions(RESERVED_OPTIONS);
+
+		const parserOptions = tasks.parserOptionsSpec;
+		const { commands, options, error } = this.#commandLine.parse(parserOptions);
+		if (error !== undefined) {
+			this.#writeFailure(failureMessage, error);
+			return null;
+		}
+
+		if (commands.length === 0 && tasks.hasTask("default")) commands.push("default");
+		const unknownTasks = commands.filter(task => !tasks.hasTask(task));
+
+		if (unknownTasks.length !== 0) {
+			this.#writeFailure(failureMessage, `Unknown task(s): ${unknownTasks.join(", ")}`);
+			return null;
+		}
+		else if (commands.length === 0 || options.help === true) {
+			this.#showHelp(tasks);
+			return null;
+		}
+		else {
+			return { commands, options };
+		}
+	}
+
+	#writeSuccess(successMessage: string, elapsedSeconds: number): void {
+		this.#stdout.write(
+			"\n" +
+			Colors.brightGreen.inverse(`   ${successMessage}   `) + "\n" +
+			`(${elapsedSeconds.toFixed(2)}s)\n`,
+		);
+	}
+
+	#writeFailure(failureMessage: string, message: string): void {
+		this.#stdout.write(
+			"\n" +
+			Colors.brightRed.inverse(`   ${failureMessage}   `) + "\n" +
+			Colors.brightRed.bold(message) + "\n",
+		);
+	}
+
+	#showHelp<T>(tasks: Tasks<T>): void {
+		this.#showGlobalOptions(tasks);
+		this.#showTasks(tasks);
+		this.#stdout.write("\n");
+	}
+
+	#showGlobalOptions<T>(tasks: Tasks<T>) {
+		this.#stdout.write(`\n${Colors.brightWhite.underline("Global options:")}\n`);
+		this.#writeHelpRows(this.#optionRows(tasks.globalOptions));
+	}
+
+	#showTasks<T>(tasks: Tasks<T>) {
+		this.#stdout.write(`\n${Colors.brightWhite.underline("Tasks:")}\n`);
+
+		const rows: HelpRow[] = [];
+		tasks.listTasks().forEach(({ name: taskName, description, options }) => {
+			rows.push({ label: taskName, description });
+			rows.push(...this.#optionRows(options, "  "));
+		});
+
+		this.#writeHelpRows(rows);
+	}
+
+	#optionRows(options: CommandLineOptionsSpec, indent = ""): HelpRow[] {
+		return Object.entries(options)
+			.sort(([ name1 ], [ name2 ]) => name1.localeCompare(name2))
+			.map(([ name, spec ]) => optionRow(name, spec));
+
+		function optionRow(name: string, spec: CommandLineOptionsSpec[string]): HelpRow {
+			const parameter = spec.type === "string" ? "=…" : "";
+			const shortName = spec.short ? ` (-${spec.short})` : "";
+			return {
+				label: `${indent}--${name}${parameter}${shortName}`,
+				description: `${indent}${spec.description ?? ""}`
+			};
+		}
+	}
+
+	#writeHelpRows(rows: HelpRow[]) {
+		const labelWidth = rows.reduce((max, row) => Math.max(max, row.label.length), 0);
+		rows.forEach(({ label, description }) => {
+			label = label.padEnd(labelWidth);
+			this.#stdout.write(`${Colors.white.bold(label)}  ${description}\n`);
+		});
+	}
+
 }
 
-
-type HelpRow = { label: string; description: string };
-
-function optionRow(name: string, spec: CommandLineOptionsSpec[string]): HelpRow {
-	const value = spec.type === "string" ? "=…" : "";
-	const shortName = spec.short ? ` (-${spec.short})` : "";
-	return { label: `--${name}${value}${shortName}`, description: spec.description ?? "" };
-}
-
-function maxLabelLength(rows: HelpRow[]): number {
-	return rows.reduce((max, row) => Math.max(max, row.label.length), 0);
-}
-
-function writeSuccess(stdout: ConsoleOutput, successMessage: string, elapsedSeconds: number): void {
-	stdout.write(
-		"\n" +
-		Colors.brightGreen.inverse(`   ${successMessage}   `) + "\n" +
-		`(${elapsedSeconds.toFixed(2)}s)\n`,
-	);
-}
-
-function writeFailure(stdout: ConsoleOutput, failureMessage: string, message: string): void {
-	stdout.write(
-		"\n" +
-		Colors.brightRed.inverse(`   ${failureMessage}   `) + "\n" +
-		Colors.brightRed.bold(message) + "\n",
-	);
-}
-
-function determineUnknownTasks<T_TaskParameters>(tasks: Tasks<T_TaskParameters>, tasksToRun: string[]): string {
-	return tasksToRun.filter(task => !tasks.hasTask(task)).join(", ");
-}
 

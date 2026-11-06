@@ -356,7 +356,7 @@ export default describe(() => {
 			const { tasks } = createTasks();
 			tasks.defineTask("task1", () => {});
 
-			assert.equal(tasks.globalOptionsSpec, {}, "global options");
+			assert.equal(tasks.globalOptions, {}, "global options");
 			assert.equal(tasks.listTasks(), [
 				{ name: "task1", description: "", options: {} },
 			], "task options");
@@ -371,7 +371,7 @@ export default describe(() => {
 			const { tasks } = createTasks();
 			tasks.setCommandLineOptions(options);
 
-			assert.equal(tasks.globalOptionsSpec, options);
+			assert.equal(tasks.globalOptions, options);
 		});
 
 		it("has task-specific options", () => {
@@ -446,14 +446,14 @@ export default describe(() => {
 
 			const mergedTasks = tasks.withReservedOptions(reservedOptions);
 
-			assert.equal(mergedTasks.globalOptionsSpec, {
+			assert.equal(mergedTasks.globalOptions, {
 				myOption: { type: "string" },
 				reserved: { type: "boolean" },
 			}, "merged options");
 			assert.equal(mergedTasks.listTasks(), [
 				{ name: "myTask", description: "my description", options: {} },
 			], "new instance tasks and descriptions");
-			assert.equal(tasks.globalOptionsSpec, {
+			assert.equal(tasks.globalOptions, {
 				myOption: { type: "string" }
 			}, "original options");
 		});
