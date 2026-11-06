@@ -6,7 +6,7 @@ For speed, this is an incremental build. If a test or lint doesn't run, that mea
 
 # Design
 
-Follow the existing design and style conventions carefully. Before making changes to a file, perform a survey of other similar files and use them as a point of comparison.
+Follow the existing design and style conventions carefully. Before making changes to a file, perform a survey of other similar files and use them as a point of comparison. If you see conflicting styles, ask for clarification before proceeding.
 
 Within functions, use blank lines to clarify intent. Organize functions and methods with central concepts first and special cases coming later, and related functions/methods placed next to each other.
 
