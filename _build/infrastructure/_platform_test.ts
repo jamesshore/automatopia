@@ -10,16 +10,23 @@ export default describe(() => {
 		assert.equal(platform.os, process.platform);
 	});
 
+	it("provides the CPU architecture", () => {
+		const platform = Platform.create();
+		assert.equal(platform.architecture, process.arch);
+	});
+
 	describe("nulled object", () => {
 
-		it("defaults to MacOS", () => {
+		it("provides defaults", () => {
 			const platform = Platform.createNull();
 			assert.equal(platform.os, "darwin");
+			assert.equal(platform.architecture, "arm64");
 		});
 
 		it("can be configured", () => {
-			const platform = Platform.createNull({ os: "my_os" });
+			const platform = Platform.createNull({ os: "my_os", arch: "my_arch" });
 			assert.equal(platform.os, "my_os");
+			assert.equal(platform.architecture, "my_arch");
 		});
 
 	});
