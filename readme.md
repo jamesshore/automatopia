@@ -165,6 +165,9 @@ Starting 23 Oct 2026, this codebase has been developed with the assistance of LL
 
 ## Change History
 
+* *TO BE RELEASED:*
+  * Added Platform class for platform information such as OS, node version, etc.
+  * Added Audio class for playing audio files.
 * *6 Nov 2026:* Reformatted elapsed time at end of build, and build failures now show elapsed time too.
 * *6 Nov 2026:* BREAKING CHANGE: Renamed Tasks.globalOptionsSpec --> Tasks.globalOptions
 * *5 Nov 2026:* BREAKING CHANGE: Command-line option specification has moved from Tasks.create() to Tasks.setCommandLineOptions(). Task-specific options are now supported and are listed in the command-line help.
