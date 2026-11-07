@@ -1,5 +1,6 @@
 // Copyright Titanium I.T. LLC. License granted under terms of "The MIT License."
 
+import * as ensure from "../util/ensure.ts";
 import os from "node:os";
 
 interface NarrowedProcess {
@@ -40,6 +41,7 @@ export default class Platform {
 	 * @returns {Platform} the wrapped platform.
 	 */
 	static create(): Platform {
+		ensure.signature(arguments, []);
 		return new Platform(process, os);
 	}
 
@@ -58,6 +60,18 @@ export default class Platform {
 	 * @returns {Platform} the simulated platform.
 	 */
 	static createNull(options?: NulledPlatformOptions): Platform {
+		ensure.signature(arguments, [[ undefined, {
+			os: [ undefined, String ],
+			arch: [ undefined, String ],
+			nodeVersion: [ undefined, String ],
+			eol: [ undefined, String ],
+			availableParallelism: [ undefined, Number ],
+			devNull: [ undefined, String ],
+			homeDir: [ undefined, String ],
+			hostname: [ undefined, String ],
+			tempDir: [ undefined, String ],
+		}]]);
+
 		return new Platform(new ProcessStub(options), new OsStub(options));
 	}
 
@@ -71,6 +85,7 @@ export default class Platform {
 	 * @returns the operating system platform (equivalent to `process.platform`).
 	 */
 	get os(): string {
+		ensure.signature(arguments, []);
 		return this.#process.platform;
 	}
 
@@ -78,6 +93,7 @@ export default class Platform {
 	 *  @returns the processor architecture (equivalent to `process.arch`).
 	 */
 	get architecture(): string {
+		ensure.signature(arguments, []);
 		return this.#process.arch;
 	}
 
@@ -85,6 +101,7 @@ export default class Platform {
 	 *  @returns the Node.js version (equivalent to `process.version`).
 	 */
 	get nodeVersion(): string {
+		ensure.signature(arguments, []);
 		return this.#process.version;
 	}
 
@@ -92,6 +109,7 @@ export default class Platform {
 	 *  @returns the operating system end-of-line marker (equivalent to `os.EOL`).
 	 */
 	get eol(): string {
+		ensure.signature(arguments, []);
 		return this.#os.EOL;
 	}
 
@@ -100,6 +118,7 @@ export default class Platform {
 	 * `os.availableParallelism()`).
 	 */
 	get availableParallelism(): number {
+		ensure.signature(arguments, []);
 		return this.#os.availableParallelism();
 	}
 
@@ -107,6 +126,7 @@ export default class Platform {
 	 * @returns the path to the null device (equivalent to `os.devNull`).
 	 */
 	get devNull(): string {
+		ensure.signature(arguments, []);
 		return this.#os.devNull;
 	}
 
@@ -114,6 +134,7 @@ export default class Platform {
 	 * @returns the current user's home directory (equivalent to `os.homedir()`).
 	 */
 	get homeDir(): string {
+		ensure.signature(arguments, []);
 		return this.#os.homedir();
 	}
 
@@ -121,6 +142,7 @@ export default class Platform {
 	 * @returns the operating system host name (equivalent to `os.hostname()`).
 	 */
 	get hostname(): string {
+		ensure.signature(arguments, []);
 		return this.#os.hostname();
 	}
 
@@ -128,6 +150,7 @@ export default class Platform {
 	 * @returns the default temporary directory (equivalent to `os.tmpdir()`).
 	 */
 	get tempDir(): string {
+		ensure.signature(arguments, []);
 		return this.#os.tmpdir();
 	}
 

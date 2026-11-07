@@ -8,6 +8,8 @@ For speed, this is an incremental build. If a test or lint doesn't run, that mea
 
 Follow the existing design and style conventions carefully. Before making changes to a file, perform a survey of other similar files and use them as a point of comparison. If you see conflicting styles, ask for clarification before proceeding.
 
+Public-facing methods all use runtime type-checking, usually in the form of ensure.signature() calls, but sometimes augmented with additional checks when that isn't sufficient. We don't try to capture every possible type error at run-time if it makes the code too convoluted.
+
 Within functions, use blank lines to clarify intent. Organize functions and methods with central concepts first and special cases coming later, and related functions/methods placed next to each other.
 
 Tests follow the same principle. Central, happy-path usage comes first, edge cases come later. We generally don't write tests for types or runtime assertions meant to catch programmer mistakes.
