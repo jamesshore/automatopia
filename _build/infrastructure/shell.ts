@@ -30,6 +30,7 @@ export interface NulledShellResult {
 	stdout?: string;
 	stderr?: string;
 	code?: number;
+	notFound?: boolean;
 }
 
 export type NulledShellOptions = NulledShellResult[];
@@ -80,9 +81,10 @@ export default class Shell {
 	/**
 	 * Factory method. Creates a Nulled wrapper that does nothing when told to shell out to a process.
 	 * @param {object[]} [options] Simulated results from shells. Each shell command gets the next result.
-	 * @param {string} [options.stdout] Simulated stdout response from the child process.
-	 * @param {string} [options.stderr] Simulated stderr response from the child process.
-	 * @param {number} [options.code] Simulated exit code from the child process.
+	 * @param {string} [options.stdout=""] Simulated stdout response from the child process.
+	 * @param {string} [options.stderr=""] Simulated stderr response from the child process.
+	 * @param {number} [options.code=0] Simulated exit code from the child process.
+	 * @param {boolean} [options.notFound=false] Simulate a missing command by throwing an ENOENT error.
 	 * @returns {Shell} The Nulled wrapper.
 	 */
 	static createNull(options?: NulledShellOptions): Shell {
@@ -192,7 +194,7 @@ export default class Shell {
 				writePreamble(this.#output);
 				this.#stderr.write(data);
 			});
-			child.on("error", reject);    // this line not tested (not sure how to make it happen)
+			child.on("error", reject);
 			child.on("exit", (code) => {
 				resolve({ stdout, stderr, code });
 			});
@@ -218,38 +220,43 @@ class ChildProcessStub implements NarrowedChildProcess {
 			stdout: [ undefined, String ],
 			stderr: [ undefined, String ],
 			code: [ undefined, Number ],
+			notFound: [ undefined, Boolean ],
 		}, `options[${i}]`));
 
 		this.#options = options;
 	}
 
-	spawn(): ChildStub {
-		return new ChildStub(this.#options.shift());
+	spawn(command: string): ChildStub {
+		return new ChildStub(command, this.#options.shift());
 	}
 }
 
-class ChildStub implements NarrowedChild {
+class ChildStub extends EventEmitter implements NarrowedChild {
 	readonly stdout: EventEmitter;
 	readonly stderr: EventEmitter;
 	readonly exitCode: number;
 
-	constructor({
+	constructor(command: string, {
 		stdout = "",
 		stderr = "",
 		code = 0,
+		notFound = false,
 	}: NulledShellResult = {}) {
+		super();
 		this.stdout = new EventEmitter();
 		this.stderr = new EventEmitter();
 		this.exitCode = code;
 
 		setImmediate(() => {
+			if (notFound) {
+				const error = Object.assign(new Error(`Nulled Shell was configured to throw ENOENT: ${command}`), { code: "ENOENT" });
+				this.emit("error", error);
+				return;
+			}
 			this.stdout.emit("data", stdout);
 			this.stderr.emit("data", stderr);
+			this.emit("exit", code);
 		});
-	}
-
-	on(eventName: "exit" | "error", handlerFn: (code: number | null) => void): void {
-		if (eventName === "exit") setImmediate(() => handlerFn(this.exitCode));
 	}
 
 	kill(): never {

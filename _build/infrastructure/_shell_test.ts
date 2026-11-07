@@ -1,5 +1,6 @@
 // Copyright Titanium I.T. LLC. License granted under terms of "The MIT License."
 import { assert, describe, it } from "../util/tests.ts";
+import * as ensure from "../util/ensure.ts";
 import Shell, { type ShellResult } from "./shell.ts";
 
 export default describe(() => {
@@ -70,6 +71,30 @@ export default describe(() => {
 			await assert.notErrorAsync(
 				() => cancelFnAsync(),
 			);
+		});
+
+		it("throws an exception when the file doesn't exist", async () => {
+			const shell = Shell.createSilent();
+
+			try {
+				await shell.execAsync("no_such_program");
+			}
+			catch (err) {
+				ensure.nodeError(err);
+
+				assert.match(err.message, /no_such_program/);
+				assert.equal(err.code, "ENOENT");
+				return;
+			}
+			assert.fail("expected exception");
+		});
+
+		it("does nothing when cancelling after a missing command error", async () => {
+			const shell = Shell.createSilent();
+			const { execPromise, cancelFnAsync } = shell.exec("my_program");
+
+			await assert.errorAsync(() => execPromise, /ENOENT/, "should have error");
+			await assert.notErrorAsync(() => cancelFnAsync());
 		});
 
 	});
@@ -195,7 +220,7 @@ export default describe(() => {
 	});
 
 
-	describe("null", () => {
+	describe("nulled object", () => {
 
 		const IRRELEVANT_PROGRAM = "irrelevant program";
 
@@ -244,6 +269,22 @@ export default describe(() => {
 			assert.equal(stdout, "stdout 2", "stdout");
 			assert.equal(stderr, "stderr 2", "stderr");
 			assert.equal(code, 2, "code");
+		});
+
+		it("can be configured to say the file wasn't found (which throws an exception)", async () => {
+			const shell = Shell.createNull([{ notFound: true }]);
+
+			try {
+				await shell.execAsync("my_program");
+			}
+			catch (err) {
+				ensure.nodeError(err);
+
+				assert.equal(err.message, "Nulled Shell was configured to throw ENOENT: my_program");
+				assert.equal(err.code, "ENOENT");
+				return;
+			}
+			assert.fail("expected exception");
 		});
 
 	});
