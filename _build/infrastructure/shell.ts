@@ -119,18 +119,18 @@ export default class Shell {
 		return await this.execWithPreambleAsync.apply(this, [ "", command, ...args ]);
 	}
 
+	/**
+	 * Execute a shell command. If it has any output, write `preamble` text beforehand. If it doesn't have any output,
+	 * don't write the preamable.
+	 * @param {string} preamble The preamble text.
+	 * @param {string} command The command.
+	 * @param {string[]} args The command arguments, as a rest parameter (the function takes a variable number of
+	 *   parameters).
+	 * @returns {Promise<{stdout: string, stderr: string, code: number | null}>} Returns the child process's output in
+	 *   `stdout` and `stderr`, and its exit code in `code`. The exit code will be `null` if the process was
+	 *   terminated.
+	 */
 	async execWithPreambleAsync(preamble: string, command: string, ...args: string[]): Promise<ShellResult> {
-		/**
-		 * Execute a shell command. If it has any output, write `preamble` text beforehand. If it doesn't have any output,
-		 * don't write the preamable.
-		 * @param {string} preamble The preamble text.
-		 * @param {string} command The command.
-		 * @param {string[]} args The command arguments, as a rest parameter (the function takes a variable number of
-		 *   parameters).
-		 * @returns {Promise<{stdout: string, stderr: string, code: number | null}>} Returns the child process's output in
-		 *   `stdout` and `stderr`, and its exit code in `code`. The exit code will be `null` if the process was
-		 *   terminated.
-		 */
 		const { execPromise } = this.execWithPreamble.apply(this, [ preamble, command, ...args ]);
 		return await execPromise;
 	}
@@ -140,7 +140,7 @@ export default class Shell {
 	 * @param {string} command The command.
 	 * @param {string[]} args The command arguments, as a rest parameter (the function takes a variable number of
 	 *   parameters).
-	 * @returns {{ cancelFnAsync: () => void, execPromise: Promise<{stdout: string, stderr: string, code: number}>} Call
+	 * @returns {{ cancelFnAsync: () => void, execPromise: Promise<{stdout: string, stderr: string, code: number}>}} Call
 	 *   `cancelFnAsync` to kill the child process. `execPromise` resolves when the process exits (even if it's killed),
 	 *   and contains the child process's output in `stdout` and `stderr`, and its exit code in `code`. The exit code
 	 *   will be `null` if the process was terminated.
@@ -156,13 +156,13 @@ export default class Shell {
 	 * @param {string} command The command.
 	 * @param {string[]} args The command arguments, as a rest parameter (the function takes a variable number of
 	 *   parameters).
-	 * @returns {{ cancelFnAsync: () => void, execPromise: Promise<{stdout: string, stderr: string, code: number}>} Call
+	 * @returns {{ cancelFnAsync: () => void, execPromise: Promise<{stdout: string, stderr: string, code: number}>}} Call
 	 *   `cancelFnAsync` to kill the child process. `execPromise` resolves when the process exits (even if it's killed),
 	 *   and contains the child process's output in `stdout` and `stderr`, and its exit code in `code`. The exit code
 	 *   will be `null` if the process was terminated.
 	 */
 	execWithPreamble(preamble: string, command: string, ...args: string[]): AsyncShellResult {
-		ensure.signatureMinimum(arguments, [ String ]);
+		ensure.signatureMinimum(arguments, [ String, String ]);
 		args.forEach((arg, i) => ensure.type(arg, String, `shell argument #${i + 1}`));
 
 		const child = this.#childProcess.spawn(command, args, { stdio: [ "inherit", "pipe", "pipe" ] });
