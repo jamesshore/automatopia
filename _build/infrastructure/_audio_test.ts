@@ -6,21 +6,21 @@ import path from "node:path";
 import diagnosticsChannel from "node:diagnostics_channel";
 import Audio from "./audio.ts";
 import Platform from "./platform.ts";
-import Shell, { type NulledShellOptions, type ShellOutput } from "./shell.ts";
+import Shell, { type ShellOutput } from "./shell.ts";
 
 export default describe(() => {
 
 	describe("happy path", () => {
 
 		it("uses 'afplay' on macOS", async () => {
-			const { audio, commands } = create("darwin");
+			const { audio, commands } = create({ os: "darwin" });
 
 			await audio.playSoundAsync("my_audio_file.mp3");
 			assertCommand(commands, "afplay", "my_audio_file.mp3");
 		});
 
 		it("uses PowerShell on Windows", async () => {
-			const { audio, commands } = create("win32");
+			const { audio, commands } = create({ os: "win32" });
 			const file = path.resolve("/test.wav");
 
 			await audio.playSoundAsync(file);
@@ -28,12 +28,63 @@ export default describe(() => {
 		});
 
 		it("falls back to 'aplay' on other platforms", async () => {
-			const { audio, commands } = create("linux");
+			const { audio, commands } = create({ os: "linux" });
 			const file = path.resolve("/test.wav");
 
 			await audio.playSoundAsync(file);
 			assertCommand(commands, "aplay", file);
 		});
+	});
+
+
+	describe("errors", () => {
+
+		it("fails fast if player cannot run", async () => {
+			const error = new Error("spawn failed");
+			const shell = Shell.createNull([ { error } ]);
+			const { audio } = create({ os: "linux", shell });
+
+			try {
+				await audio.playSoundAsync("test.wav");
+			}
+			catch (err) {
+				ensure.error(err);
+				assert.equal(err.message, "Audio player failed to run: aplay");
+				assert.identity(err.cause, error);
+				return;
+			}
+			assert.fail("expected player error");
+		});
+
+		it("fails fast if player returns error code", async () => {
+			const shell = Shell.createNull([ { code: 1 } ]);
+			const { audio } = create({ os: "linux", shell });
+
+			await assert.errorAsync(
+				() => audio.playSoundAsync("test.wav"),
+				'Audio player failed with exit code 1: aplay "test.wav"',
+			);
+		});
+
+		it("can ignore player failing to run", async () => {
+			const shell = Shell.createNull([ { error: new Error() } ]);
+			const { audio } = create({ os: "linux", shell });
+
+			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
+		});
+
+		it("can ignore player returning error code", async () => {
+			const shell = Shell.createNull([ { code: 1 } ]);
+			const { audio } = create({ os: "linux", shell });
+
+			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
+		});
+
+	});
+
+
+
+	describe("tracking", () => {
 
 		it("tracks which files are played", async () => {
 			const { audio } = create();
@@ -49,10 +100,11 @@ export default describe(() => {
 		});
 
 		it("tracks failures", async () => {
-			const { audio } = create("linux", [
-				{ error: Object.assign(new Error("not found"), { code: "ENOENT" }) },
+			const shell = Shell.createNull([
+				{ error: new Error() },
 				{ code: 999 }
 			]);
+			const { audio } = create({ os: "linux", shell });
 			const tracker = audio.track();
 
 			await assert.errorAsync(() => audio.playSoundAsync("first.mp3"));
@@ -65,10 +117,11 @@ export default describe(() => {
 		});
 
 		it("tracks failures even when they're ignored", async () => {
-			const { audio } = create("linux", [
-				{ error: Object.assign(new Error("not found"), { code: "ENOENT" }) },
+			const shell = Shell.createNull([
+				{ error: new Error("spawn failed") },
 				{ code: 999 }
 			]);
+			const { audio } = create({ os: "linux", shell });
 			const tracker = audio.track();
 
 			await audio.playSoundAsyncIgnoringErrors("first.mp3");
@@ -82,40 +135,6 @@ export default describe(() => {
 
 	});
 
-	describe("errors", () => {
-
-		it("fails fast if player isn't found", async () => {
-			const { audio } = create("linux", [ { error: Object.assign(new Error("not found"), { code: "ENOENT" }) } ]);
-
-			await assertPlayerErrorAsync(
-				() => audio.playSoundAsync("test.wav"),
-				"Audio player not found: aplay",
-				"ENOENT",
-			);
-		});
-
-		it("fails fast if player returns error code", async () => {
-			const { audio } = create("linux", [ { code: 1 } ]);
-
-			await assert.errorAsync(
-				() => audio.playSoundAsync("test.wav"),
-				'Audio player failed with exit code 1: aplay "test.wav"',
-			);
-		});
-
-		it("can ignore player not being found", async () => {
-			const { audio } = create("linux", [ { error: Object.assign(new Error("not found"), { code: "ENOENT" }) } ]);
-
-			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
-		});
-
-		it("can ignore player returning error code", async () => {
-			const { audio } = create("linux", [ { code: 1 } ]);
-
-			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
-		});
-
-	});
 
 	describe("nulled instance", () => {
 
@@ -134,8 +153,16 @@ export default describe(() => {
 
 });
 
-function create(os = "irrelevant OS", shellOptions?: NulledShellOptions): { audio: Audio, commands: ShellOutput[] } {
-	const shell = Shell.createNull(shellOptions);
+function create({
+	os = "irrelevant OS",
+	shell = Shell.createNull(),
+}: {
+	os?: string,
+	shell?: Shell
+} = {}): {
+	audio: Audio,
+	commands: ShellOutput[]
+} {
 	return {
 		audio: new Audio(Platform.createNull({ os }), shell),
 		commands: shell.track().data,
@@ -144,19 +171,6 @@ function create(os = "irrelevant OS", shellOptions?: NulledShellOptions): { audi
 
 function assertCommand(commands: ShellOutput[], command: string, ...args: string[]): void {
 	assert.equal(commands, [{ command, args }]);
-}
-
-async function assertPlayerErrorAsync(fnAsync: () => Promise<void>, message: string, code: string): Promise<void> {
-	try {
-		await fnAsync();
-	}
-	catch (err) {
-		ensure.nodeError(err);
-		assert.equal(err.message, message, "message");
-		assert.equal(err.code, code, "code");
-		return;
-	}
-	assert.fail("expected player error");
 }
 
 async function trackProcessSpawnsAsync(fnAsync: () => Promise<void>): Promise<unknown[]> {

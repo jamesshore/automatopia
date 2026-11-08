@@ -1,9 +1,8 @@
 // Copyright Titanium I.T. LLC. License granted under terms of "The MIT License."
 
 import * as ensure from "../util/ensure.ts";
-import path from "node:path";
 import Platform from "./platform.ts";
-import Shell, { type ShellResult } from "./shell.ts";
+import Shell from "./shell.ts";
 import OutputTracker from "./low_level/output_tracker.ts";
 import EventEmitter from "node:events";
 
@@ -54,14 +53,13 @@ export default class Audio {
 	async playSoundAsync(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
 
-		const error = await this.#runPlayerAsync(filename);
-		if (error === null) {
+		try {
+			await this.#runPlayerAsync(filename);
 			this.#emitter.emit(PLAY_EVENT, { filename });
-			return;
 		}
-		else {
+		catch (err) {
 			this.#emitter.emit(PLAY_EVENT, { filename, failed: true });
-			throw error;
+			throw err;
 		}
 	}
 
@@ -72,11 +70,11 @@ export default class Audio {
 	async playSoundAsyncIgnoringErrors(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
 
-		const error = await this.#runPlayerAsync(filename);
-		if (error === null) {
+		try {
+			await this.#runPlayerAsync(filename);
 			this.#emitter.emit(PLAY_EVENT, { filename });
 		}
-		else {
+		catch (err) {
 			this.#emitter.emit(PLAY_EVENT, { filename, failedButIgnored: true });
 		}
 	}
@@ -90,22 +88,19 @@ export default class Audio {
 		return OutputTracker.create<AudioOutput>(this.#emitter, PLAY_EVENT);
 	}
 
-	async #runPlayerAsync(filename: string): Promise<Error | null> {
+	async #runPlayerAsync(filename: string): Promise<void> {
 		let exitCode: number | null;
 		const [ command, ...args ] = this.#getPlayerCommand(filename);
 		try {
 			({ code: exitCode } = await this.#shell.execAsync(command, ...args));
 		}
 		catch (err) {
-			ensure.nodeErrorCode(err, "ENOENT");
-			return Object.assign(new Error(`Audio player not found: ${command}`), { code: "ENOENT" });
+			throw new Error(`Audio player failed to run: ${command}`, { cause: err });
 		}
 
 		if (exitCode !== 0) {
-			return new Error(`Audio player failed with exit code ${exitCode}: ${command} "${args.join('" "')}"`);
+			throw new Error(`Audio player failed with exit code ${exitCode}: ${command} "${args.join('" "')}"`);
 		}
-
-		return null;
 	}
 
 	#getPlayerCommand(filename: string): string[] {
