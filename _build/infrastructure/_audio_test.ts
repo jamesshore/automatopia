@@ -149,6 +149,19 @@ export default describe(() => {
 			assert.equal(spawns, []);
 		});
 
+		it("can be configured to fail", async () => {
+			const audio = Audio.createNull([ { fail: true }, { fail: false }, { fail: true } ]);
+
+			await assert.errorAsync(() => audio.playSoundAsync("irrelevant.mp3"));
+			await assert.notErrorAsync(() => audio.playSoundAsync("irrelevant.mp3"));
+			await assert.errorAsync(() => audio.playSoundAsync("irrelevant.mp3"));
+		});
+
+		it("simulated failures can be ignored, same as for real instances", async () => {
+			const audio = Audio.createNull([ { fail: true } ]);
+			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("irrelevant.mp3"));
+		});
+
 	});
 
 });

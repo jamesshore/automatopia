@@ -32,11 +32,18 @@ export default class Audio {
 
 	/**
 	 * Factory method. Creates a simulated audio player that doesn't actually play audio.
+	 * @param {object[]} [options=[]] Simulated playback results. Each playback attempt gets the next result.
+	 * @param {boolean} [options.fail=false] Simulate failed playback.
 	 * @returns {Audio} The simulated audio player.
 	 */
-	static createNull(): Audio {
-		ensure.signature(arguments, []);
-		return new Audio(Platform.createNull(), Shell.createNull());
+	static createNull(options: { fail?: boolean }[] = []): Audio {
+		ensure.signature(arguments, [[ undefined, Array ]]);
+		options.forEach((option, i) => ensure.type(option, {
+			fail: [ undefined, Boolean ],
+		}, `options[${i}]`));
+
+		const shell = Shell.createNull(options.map(({ fail = false }) => ({ code: fail ? 1 : 0 })));
+		return new Audio(Platform.createNull(), shell);
 	}
 
 	/** For internal use only. (Use a factory method instead.) */
