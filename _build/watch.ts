@@ -4,13 +4,11 @@
 
 import Build from "./build.ts";
 import Colors from "./infrastructure/colors.ts";
-import Shell from "./infrastructure/shell.ts";
+import Audio from "./infrastructure/audio.ts";
 import Paths from "./config/paths.ts";
 import FileSystem from "./infrastructure/file_system.ts";
 import Clock from "./infrastructure/clock.ts";
-import Platform from "./infrastructure/platform.ts";
 import TaskCli from "./tasks/task_cli.ts";
-import path from "node:path";
 
 const watchColor = Colors.cyan;
 
@@ -18,8 +16,7 @@ const DEBOUNCE_MS = 100;
 
 const args = process.argv.slice(2);
 const clock = Clock.create();
-const platform = Platform.create();
-const silentShell = Shell.createSilent();
+const audio = Audio.create();
 
 let fileTreeChanged = false;
 let restart = false;
@@ -79,33 +76,12 @@ async function runBuildAsync(build: Build): Promise<void> {
 
 async function playBuildResultSoundAsync(buildResult: string | null): Promise<void> {
 	if (buildResult === null) {
-		await playSoundAsync(Paths.successSound);
+		await audio.playSoundIgnoringErrorsAsync(Paths.successSound);
 	}
 	else if (buildResult === "lint") {
-		await playSoundAsync(Paths.lintErrorSound);
+		await audio.playSoundIgnoringErrorsAsync(Paths.lintErrorSound);
 	}
 	else {
-		await playSoundAsync(Paths.failSound);
-	}
-}
-
-async function playSoundAsync(filename: string): Promise<void> {
-	try {
-		const file = path.resolve(import.meta.dirname, filename);
-		if (platform.os === "darwin") {
-			// MacOS has a built-in 'afplay' command
-			await silentShell.execAsync("afplay", file, "--volume", "0.3");
-		}
-		else if(platform.os === 'win32') {
-			// Use Powershell to create a Media.SoundPlayer .Net object. (Only works on .wav files.)
-			await silentShell.execAsync(`powershell`, '-c', `(New-Object Media.SoundPlayer "${file}").PlaySync();`);
-		}
-		else {
-			// aplay is part of the alsa-utils package
-			await silentShell.execAsync("aplay", file);
-		}
-	}
-	catch {
-		// If audio player isn't found, or other error occurs, just ignore it
+		await audio.playSoundIgnoringErrorsAsync(Paths.failSound);
 	}
 }

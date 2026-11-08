@@ -70,14 +70,14 @@ export default describe(() => {
 			const shell = Shell.createNull([ { error: new Error() } ]);
 			const { audio } = create({ os: "linux", shell });
 
-			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
+			await assert.notErrorAsync(() => audio.playSoundIgnoringErrorsAsync("test.wav"));
 		});
 
 		it("can ignore player returning error code", async () => {
 			const shell = Shell.createNull([ { code: 1 } ]);
 			const { audio } = create({ os: "linux", shell });
 
-			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
+			await assert.notErrorAsync(() => audio.playSoundIgnoringErrorsAsync("test.wav"));
 		});
 
 	});
@@ -91,7 +91,7 @@ export default describe(() => {
 			const tracker = audio.track();
 
 			await audio.playSoundAsync("first.mp3");
-			await audio.playSoundAsyncIgnoringErrors("second.wav");
+			await audio.playSoundIgnoringErrorsAsync("second.wav");
 
 			assert.equal(tracker.data, [
 				{ filename: "first.mp3" },
@@ -124,8 +124,8 @@ export default describe(() => {
 			const { audio } = create({ os: "linux", shell });
 			const tracker = audio.track();
 
-			await audio.playSoundAsyncIgnoringErrors("first.mp3");
-			await audio.playSoundAsyncIgnoringErrors("second.wav");
+			await audio.playSoundIgnoringErrorsAsync("first.mp3");
+			await audio.playSoundIgnoringErrorsAsync("second.wav");
 
 			assert.equal(tracker.data, [
 				{ filename: "first.mp3", failedButIgnored: true },
@@ -143,7 +143,7 @@ export default describe(() => {
 
 			const spawns = await trackProcessSpawnsAsync(async () => {
 				await audio.playSoundAsync("irrelevant_file");
-				await audio.playSoundAsyncIgnoringErrors("irrelevant_file");
+				await audio.playSoundIgnoringErrorsAsync("irrelevant_file");
 			});
 
 			assert.equal(spawns, []);
@@ -159,12 +159,13 @@ export default describe(() => {
 
 		it("simulated failures can be ignored, same as for real instances", async () => {
 			const audio = Audio.createNull([ { fail: true } ]);
-			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("irrelevant.mp3"));
+			await assert.notErrorAsync(() => audio.playSoundIgnoringErrorsAsync("irrelevant.mp3"));
 		});
 
 	});
 
 });
+
 
 function create({
 	os = "irrelevant OS",

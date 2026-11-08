@@ -74,7 +74,7 @@ export default class Audio {
 	 * Play a file by shelling out to an OS-specific program. Errors are ignored.
 	 * @param {string} filename The path to the audio file.
 	 */
-	async playSoundAsyncIgnoringErrors(filename: string): Promise<void> {
+	async playSoundIgnoringErrorsAsync(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
 
 		try {
