@@ -38,6 +38,7 @@ export interface TaskDescription {
 	options: Record<string, ParserOptionsSpec[string] & {
 		description?: string;
 	}>;
+	failureSound?: string;
 }
 
 export interface ErrorWithFailedTask extends Error {
@@ -53,6 +54,8 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	readonly #taskFns: Record<string, TaskFunction<T_TaskParameters>>;
 	readonly #descriptions: Record<string, string>;
 	#options: CommandLineOptionsSpec = {};
+	#successSound: string | undefined;
+	#genericFailureSound: string | undefined;
 	readonly #incrementalDir: string;
 	readonly #clock: Clock;
 	readonly #fileSystem: FileSystem;
@@ -159,6 +162,13 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 		return Object.fromEntries(
 			Object.entries(this.#options).map(([ name, { tasks, description, ...spec } ]) => [ name, spec ]),
 		);
+	}
+
+	/**
+	 * @returns {string | undefined} The global success sound file path, or undefined if none has been configured.
+	 */
+	get successSound(): string | undefined {
+		return this.#successSound;
 	}
 
 	/**
@@ -276,9 +286,23 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	}
 
 	/**
-	 * Provides a list of all defined tasks with their descriptions and task-specific options. Tasks without a
-	 * description or options have an empty string or object, respectively. Global options are available from
-	 * {@link Tasks#globalOptions}.
+	 * Set sound files. The success file is available from {@link Tasks#successSound}; the failure file is
+	 * included in each task returned by {@link Tasks#listTasks} as `failureSound`.
+	 * @param {object} sounds Paths to the sound files.
+	 * @param {string} sounds.success Path to the success sound file.
+	 * @param {string} sounds.genericFailure Path to the failure sound file used for all tasks.
+	 */
+	setSounds(sounds: { success: string; genericFailure: string }): void {
+		ensure.signature(arguments, [{ success: String, genericFailure: String }]);
+
+		this.#successSound = sounds.success;
+		this.#genericFailureSound = sounds.genericFailure;
+	}
+
+	/**
+	 * Provides a list of all defined tasks with their descriptions (empty string when none), task-specific options
+	 * (empty object when none), and path to failure sound file (undefined if none). Global options are available from
+	 * {@link Tasks#globalOptions} and the success sound file is available from {@link Tasks#successSound}.
 	 * @returns {TaskDescription[]} Each task in the order it was added.
 	 */
 	listTasks(): TaskDescription[] {
@@ -291,7 +315,14 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 				if (tasks?.includes(taskName)) options[optionName] = spec;
 			});
 
-			return { name: taskName, description, options };
+			const task: TaskDescription = {
+				name: taskName,
+				description,
+				options,
+				failureSound: this.#genericFailureSound,
+			};
+
+			return task;
 		});
 	}
 

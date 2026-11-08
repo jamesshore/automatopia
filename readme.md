@@ -200,7 +200,7 @@ Starting 23 Oct 2026, this codebase has been developed with the assistance of LL
 
 
 ## Future ideas
-* Modify Tasks and TaskCli to play sounds (move out of watch.ts)
+* Modify Tasks and TaskCli to configure and play sounds (move out of watch.ts)
   * Add --no-sound default option; only show it when sounds are configured
 * Move file watching into TaskCli (--watch option)
 * Add ability to automatically run specific builds with a single key while in watch mode
