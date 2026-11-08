@@ -271,20 +271,11 @@ export default describe(() => {
 			assert.equal(code, 2, "code");
 		});
 
-		it("can be configured to say the file wasn't found (which throws an exception)", async () => {
-			const shell = Shell.createNull([{ notFound: true }]);
+		it("can be configured to throw an error", async () => {
+			const error = new Error("my error");
+			const shell = Shell.createNull([{ error }]);
 
-			try {
-				await shell.execAsync("my_program");
-			}
-			catch (err) {
-				ensure.nodeError(err);
-
-				assert.equal(err.message, "Nulled Shell was configured to throw ENOENT: my_program");
-				assert.equal(err.code, "ENOENT");
-				return;
-			}
-			assert.fail("expected exception");
+			await assert.errorAsync(() => shell.execAsync(IRRELEVANT_PROGRAM), "my error");
 		});
 
 	});

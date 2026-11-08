@@ -50,7 +50,7 @@ export default describe(() => {
 
 		it("tracks failures", async () => {
 			const { audio } = create("linux", [
-				{ notFound: true },
+				{ error: Object.assign(new Error("not found"), { code: "ENOENT" }) },
 				{ code: 999 }
 			]);
 			const tracker = audio.track();
@@ -66,7 +66,7 @@ export default describe(() => {
 
 		it("tracks failures even when they're ignored", async () => {
 			const { audio } = create("linux", [
-				{ notFound: true },
+				{ error: Object.assign(new Error("not found"), { code: "ENOENT" }) },
 				{ code: 999 }
 			]);
 			const tracker = audio.track();
@@ -85,7 +85,7 @@ export default describe(() => {
 	describe("errors", () => {
 
 		it("fails fast if player isn't found", async () => {
-			const { audio } = create("linux", [ { notFound: true } ]);
+			const { audio } = create("linux", [ { error: Object.assign(new Error("not found"), { code: "ENOENT" }) } ]);
 
 			await assertPlayerErrorAsync(
 				() => audio.playSoundAsync("test.wav"),
@@ -104,7 +104,7 @@ export default describe(() => {
 		});
 
 		it("can ignore player not being found", async () => {
-			const { audio } = create("linux", [ { notFound: true } ]);
+			const { audio } = create("linux", [ { error: Object.assign(new Error("not found"), { code: "ENOENT" }) } ]);
 
 			await assert.notErrorAsync(() => audio.playSoundAsyncIgnoringErrors("test.wav"));
 		});

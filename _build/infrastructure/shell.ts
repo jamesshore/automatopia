@@ -30,7 +30,7 @@ export interface NulledShellResult {
 	stdout?: string;
 	stderr?: string;
 	code?: number;
-	notFound?: boolean;
+	error?: Error;
 }
 
 export type NulledShellOptions = NulledShellResult[];
@@ -84,7 +84,7 @@ export default class Shell {
 	 * @param {string} [options.stdout=""] Simulated stdout response from the child process.
 	 * @param {string} [options.stderr=""] Simulated stderr response from the child process.
 	 * @param {number} [options.code=0] Simulated exit code from the child process.
-	 * @param {boolean} [options.notFound=false] Simulate a missing command by throwing an ENOENT error.
+	 * @param {Error} [options.error] Simulated error from the child process.
 	 * @returns {Shell} The Nulled wrapper.
 	 */
 	static createNull(options?: NulledShellOptions): Shell {
@@ -220,14 +220,14 @@ class ChildProcessStub implements NarrowedChildProcess {
 			stdout: [ undefined, String ],
 			stderr: [ undefined, String ],
 			code: [ undefined, Number ],
-			notFound: [ undefined, Boolean ],
+			error: [ undefined, Error ],
 		}, `options[${i}]`));
 
 		this.#options = options;
 	}
 
-	spawn(command: string): ChildStub {
-		return new ChildStub(command, this.#options.shift());
+	spawn(): ChildStub {
+		return new ChildStub(this.#options.shift());
 	}
 }
 
@@ -236,11 +236,11 @@ class ChildStub extends EventEmitter implements NarrowedChild {
 	readonly stderr: EventEmitter;
 	readonly exitCode: number;
 
-	constructor(command: string, {
+	constructor({
 		stdout = "",
 		stderr = "",
 		code = 0,
-		notFound = false,
+		error,
 	}: NulledShellResult = {}) {
 		super();
 		this.stdout = new EventEmitter();
@@ -248,14 +248,14 @@ class ChildStub extends EventEmitter implements NarrowedChild {
 		this.exitCode = code;
 
 		setImmediate(() => {
-			if (notFound) {
-				const error = Object.assign(new Error(`Nulled Shell was configured to throw ENOENT: ${command}`), { code: "ENOENT" });
+			if (error !== undefined) {
 				this.emit("error", error);
-				return;
 			}
-			this.stdout.emit("data", stdout);
-			this.stderr.emit("data", stderr);
-			this.emit("exit", code);
+			else {
+				this.stdout.emit("data", stdout);
+				this.stderr.emit("data", stderr);
+				this.emit("exit", code);
+			}
 		});
 	}
 
