@@ -197,3 +197,10 @@ Starting 23 Oct 2026, this codebase has been developed with the assistance of LL
 * *22 Dec 2013:* Removed unneeded Karma plugins; cleaned up package.json; updated npm dependencies to latest versions
 * *24 Sep 2013:* Upgraded to Karma 0.10 (also updated all other npm dependencies to latest versions)
 * *30 Nov 2012:* Initial release
+
+
+## Future ideas
+* Modify Tasks and TaskCli to play sounds (move out of watch.ts)
+  * Add --no-sound default option; only show it when sounds are configured
+* Move file watching into TaskCli (--watch option)
+* Add ability to automatically run specific builds with a single key while in watch mode
