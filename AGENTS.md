@@ -1,6 +1,6 @@
 # Validation
 
-To validate code changes, run `./build.sh quick`. To also validate types, run `./build.sh quick typecheck`.
+To validate code changes, run `./build.sh quick`. To also validate types, run `./build.sh quick typecheck` instead.
 
 For speed, this is an incremental build. If a test or lint doesn't run, that means it passed in a previous run, which you may not have seen. You can take skipped tests as evidence that they passed.
 
