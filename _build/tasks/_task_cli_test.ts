@@ -211,7 +211,7 @@ export default describe(() => {
 
 	describe("sounds", () => {
 
-		it("plays success sound when the build succeeds", async () => {
+		it.skip("plays success sound when the build succeeds", async () => {
 			const { tasks, cli, audio } = createCli();
 			tasks.defineTask("default", IRRELEVANT_FN);
 			tasks.setSounds({

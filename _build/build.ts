@@ -43,6 +43,10 @@ export default class Build {
 			unittest: "Run unit tests",
 			typecheck: "Type-check TypeScript and create declaration files",
 		});
+		this.#tasks.setSounds({
+			success: Paths.successSound,
+			failure: Paths.failSound,
+		});
 	}
 
 	async runAsync({ resetTreeCache = false }: { resetTreeCache?: boolean } = {}): Promise<string | null> {
