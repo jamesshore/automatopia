@@ -46,6 +46,10 @@ export default class Build {
 		this.#tasks.setSounds({
 			success: Paths.successSound,
 			failure: Paths.failSound,
+			taskFailure: {
+				lint: Paths.lintErrorSound,
+				typecheck: Paths.lintErrorSound,
+			},
 		});
 	}
 

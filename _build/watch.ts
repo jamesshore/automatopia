@@ -4,7 +4,6 @@
 
 import Build from "./build.ts";
 import Colors from "./infrastructure/colors.ts";
-import Audio from "./infrastructure/audio.ts";
 import Paths from "./config/paths.ts";
 import FileSystem from "./infrastructure/file_system.ts";
 import Clock from "./infrastructure/clock.ts";
@@ -16,7 +15,6 @@ const DEBOUNCE_MS = 100;
 
 const args = process.argv.slice(2);
 const clock = Clock.create();
-const audio = Audio.create();
 
 let fileTreeChanged = false;
 let restart = false;
@@ -69,19 +67,4 @@ async function runBuildAsync(build: Build): Promise<void> {
 	const buildResult = await buildPromise;
 
 	if (buildResult === TaskCli.CLI_FAILURE) process.exit(1);
-
-	// We don't 'await' this because we want it to run in the background.
-	playBuildResultSoundAsync(buildResult);
-}
-
-async function playBuildResultSoundAsync(buildResult: string | null): Promise<void> {
-	if (buildResult === null) {
-		await audio.playSoundIgnoringErrorsAsync(Paths.successSound);
-	}
-	else if (buildResult === "lint") {
-		await audio.playSoundIgnoringErrorsAsync(Paths.lintErrorSound);
-	}
-	else {
-		await audio.playSoundIgnoringErrorsAsync(Paths.failSound);
-	}
 }
