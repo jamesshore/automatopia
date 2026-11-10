@@ -73,16 +73,7 @@ export default class Audio {
 	 */
 	async playSoundAsync(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
-
-		this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.START });
-		try {
-			await this.#runPlayerAsync(filename);
-			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.END });
-		}
-		catch (err) {
-			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.FAILURE });
-			throw err;
-		}
+		await this.#playAsync(filename, false);
 	}
 
 	/**
@@ -91,15 +82,7 @@ export default class Audio {
 	 */
 	async playSoundIgnoringErrorsAsync(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
-
-		this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.START });
-		try {
-			await this.#runPlayerAsync(filename);
-			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.END });
-		}
-		catch (err) {
-			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.FAILURE_IGNORED });
-		}
+		await this.#playAsync(filename, true);
 	}
 
 	/**
@@ -112,18 +95,32 @@ export default class Audio {
 		return OutputTracker.create<AudioOutput>(this.#emitter, PLAY_EVENT);
 	}
 
-	async #runPlayerAsync(filename: string): Promise<void> {
-		let exitCode: number | null;
+	async #playAsync(filename: string, ignoreErrors: boolean): Promise<void> {
+		this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.START });
+
+		const error = await this.#runPlayerAsync(filename);
+		if (error === null) {
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.END });
+		}
+		else if (ignoreErrors) {
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.FAILURE_IGNORED });
+		}
+		else {
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.FAILURE });
+			throw error;
+		}
+	}
+
+	async #runPlayerAsync(filename: string): Promise<Error | null> {
 		const [ command, ...args ] = this.#getPlayerCommand(filename);
+
 		try {
-			({ code: exitCode } = await this.#shell.execAsync(command, ...args));
+			const { code } = await this.#shell.execAsync(command, ...args);
+			if (code === 0) return null;
+			return new Error(`Audio player failed with exit code ${code}: ${command} "${args.join('" "')}"`);
 		}
 		catch (err) {
-			throw new Error(`Audio player failed to run: ${command}`, { cause: err });
-		}
-
-		if (exitCode !== 0) {
-			throw new Error(`Audio player failed with exit code ${exitCode}: ${command} "${args.join('" "')}"`);
+			return new Error(`Audio player failed to run: ${command}`, { cause: err });
 		}
 	}
 
