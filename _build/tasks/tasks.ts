@@ -55,7 +55,8 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	readonly #descriptions: Record<string, string>;
 	#options: CommandLineOptionsSpec = {};
 	#successSound: string | undefined;
-	#genericFailureSound: string | undefined;
+	#failureSound: string | undefined;
+	#taskFailureSounds: Record<string, string> = {};
 	readonly #incrementalDir: string;
 	readonly #clock: Clock;
 	readonly #fileSystem: FileSystem;
@@ -278,7 +279,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 			}
 
 			tasks?.forEach(task => {
-				if (!this.hasTask(task)) throw new Error(`Unrecognized task: ${task}`);
+				ensure.that(this.hasTask(task), `Attempted to set options for '${task}', but that task hasn't been defined`);
 			});
 		});
 
@@ -290,13 +291,21 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * included in each task returned by {@link Tasks#listTasks} as `failureSound`.
 	 * @param {object} sounds Paths to the sound files.
 	 * @param {string} sounds.success Path to the success sound file.
-	 * @param {string} sounds.genericFailure Path to the failure sound file used for all tasks.
+	 * @param {string} sounds.failure Path to the failure sound file used for tasks without an override.
+	 * @param {Object.<string, string>} [sounds.taskFailure] Failure sound file paths keyed by task name. These override
+	 *   `failure` for the named tasks.
+	 * @throws Error Throws an error if a task-specific failure sound names an undefined task.
 	 */
-	setSounds(sounds: { success: string; genericFailure: string }): void {
-		ensure.signature(arguments, [{ success: String, genericFailure: String }]);
+	setSounds(sounds: { success: string; failure: string; taskFailure?: Record<string, string> }): void {
+		ensure.signature(arguments, [{ success: String, failure: String, taskFailure: [ undefined, Object ] }]);
+		Object.entries(sounds.taskFailure ?? {}).forEach(([ task, filename ]) => {
+			ensure.type(filename, String, `sounds.taskFailure["${task}"]`);
+			ensure.that(this.hasTask(task), `Attempted to set sounds for '${task}', but that task hasn't been defined`);
+		});
 
 		this.#successSound = sounds.success;
-		this.#genericFailureSound = sounds.genericFailure;
+		this.#failureSound = sounds.failure;
+		this.#taskFailureSounds = sounds.taskFailure ?? {};
 	}
 
 	/**
@@ -319,7 +328,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 				name: taskName,
 				description,
 				options,
-				failureSound: this.#genericFailureSound,
+				failureSound: this.#taskFailureSounds[taskName] ?? this.#failureSound,
 			};
 
 			return task;
@@ -352,6 +361,9 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 			this.#incrementalDir, this.#clock, this.#fileSystem, { ...this.#taskFns }, { ...this.#descriptions },
 		);
 		tasks.#options = { ...this.#options, ...reservedOptions };
+		tasks.#successSound = this.#successSound;
+		tasks.#failureSound = this.#failureSound;
+		tasks.#taskFailureSounds = { ...this.#taskFailureSounds };
 		return tasks;
 
 		function ensureNoCollisions(reservedOptions: CommandLineOptionsSpec, options: CommandLineOptionsSpec) {

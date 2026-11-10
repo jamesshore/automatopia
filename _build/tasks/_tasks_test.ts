@@ -436,11 +436,17 @@ export default describe(() => {
 			});
 		});
 
-		it.skip("merges reserved command-line options to create a new Tasks object that contains both", () => {
+		it("merges reserved command-line options to create a new Tasks object that contains both", () => {
 			const { tasks } = createTasks();
 			tasks.defineTask("myTask", () => {});
+			tasks.defineTask("anotherTask", () => {});
 			tasks.setDescriptions({ myTask: "my description" });
 			tasks.setCommandLineOptions({ myOption: { type: "string" } });
+			tasks.setSounds({
+				success: "success.mp3",
+				failure: "failure.wav",
+				taskFailure: { myTask: "my_task_failure.mp3" },
+			});
 
 			const reservedOptions = {
 				reserved: { type: "boolean" },
@@ -453,13 +459,14 @@ export default describe(() => {
 				reserved: { type: "boolean" },
 			}, "merged options");
 			assert.equal(mergedTasks.listTasks(), [
-				{ name: "myTask", description: "my description", options: {}, failureSound: undefined },
+				{ name: "myTask", description: "my description", options: {}, failureSound: "my_task_failure.mp3" },
+				{ name: "anotherTask", description: "", options: {}, failureSound: "failure.wav" },
 			], "new instance tasks and descriptions");
 			assert.equal(tasks.globalOptions, {
 				myOption: { type: "string" }
 			}, "original options");
 
-			assert.todo("preserve sounds");
+			assert.equal(mergedTasks.successSound, "success.mp3", "new instance success sound");
 		});
 		
 		it("fails fast if multiple options specify the same short name", () => {
@@ -481,7 +488,7 @@ export default describe(() => {
 				() => tasks.setCommandLineOptions({
 					myOption: { type: "boolean", tasks: [ "missing_task" ] },
 				}),
-				"Unrecognized task: missing_task",
+				"Attempted to set options for 'missing_task', but that task hasn't been defined",
 			);
 		});
 
@@ -540,7 +547,7 @@ export default describe(() => {
 
 			tasks.setSounds({
 				success: "success.mp3",
-				genericFailure: "failure.wav",
+				failure: "failure.wav",
 			});
 
 			assert.equal(tasks.successSound, "success.mp3");
@@ -559,6 +566,94 @@ export default describe(() => {
 				},
 			]);
 		});
+
+		it("can override failure sound file on a task-by-task basis", () => {
+			const { tasks } = createTasks();
+			tasks.defineTask("task1", () => {});
+			tasks.defineTask("task2", () => {});
+			tasks.defineTask("task3", () => {});
+
+			tasks.setSounds({
+				success: "success.mp3",
+				failure: "failure.wav",
+				taskFailure: { task2: "task2_failure.mp3" },
+			});
+
+			assert.equal(tasks.listTasks(), [
+				{
+					name: "task1", description: "", options: {},
+					failureSound: "failure.wav",
+				},
+				{
+					name: "task2", description: "", options: {},
+					failureSound: "task2_failure.mp3",
+				},
+				{
+					name: "task3", description: "", options: {},
+					failureSound: "failure.wav",
+				},
+			]);
+		});
+
+		it("replaces previous sounds when called again", () => {
+			const { tasks } = createTasks();
+			tasks.defineTask("task1", () => {});
+			tasks.defineTask("task2", () => {});
+			tasks.setSounds({
+				success: "original_success.mp3",
+				failure: "original_failure.wav",
+				taskFailure: { task1: "original_task1_failure.mp3" },
+			});
+
+			tasks.setSounds({
+				success: "new_success.mp3",
+				failure: "new_failure.wav",
+				taskFailure: { task2: "new_task2_failure.mp3" },
+			});
+
+			assert.equal(tasks.successSound, "new_success.mp3");
+			assert.equal(tasks.listTasks(), [
+				{
+					name: "task1", description: "", options: {},
+					failureSound: "new_failure.wav",
+				},
+				{
+					name: "task2", description: "", options: {},
+					failureSound: "new_task2_failure.mp3",
+				},
+			]);
+
+			tasks.setSounds({
+				success: "final_success.mp3",
+				failure: "final_failure.wav",
+			});
+
+			assert.equal(tasks.successSound, "final_success.mp3");
+			assert.equal(tasks.listTasks(), [
+				{
+					name: "task1", description: "", options: {},
+					failureSound: "final_failure.wav",
+				},
+				{
+					name: "task2", description: "", options: {},
+					failureSound: "final_failure.wav",
+				},
+			]);
+		});
+
+		it("fails fast when a task hasn't been defined", () => {
+			const { tasks } = createTasks();
+
+			assert.error(
+				() => tasks.setSounds({
+					success: "irrelevant.mp3",
+					failure: "irrelevant.mp3",
+					taskFailure: { missing_task: "my_file.mp3" },
+				}),
+				"Attempted to set sounds for 'missing_task', but that task hasn't been defined",
+			);
+		});
+
 
 	});
 
