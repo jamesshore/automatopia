@@ -79,7 +79,8 @@ export default class TaskCli {
 	/**
 	 * Interpret command-line arguments, run the build, and display success or failure. "Failure" means the build threw
 	 * an exception. To show a prettier failure, without the exception stack trace, throw {@link TaskError} rather than
-	 * Error.
+	 * Error. When the build is complete, plays the success or failure sound configured with {@link Tasks#setSounds}, if
+	 * any, unless the --mute option is provided.
 	 * @param {Tasks} tasks The build tasks.
 	 * @param {string} successMessage The message to display when all the tasks are successful.
 	 * @param {string} failureMessage The message to display when one of the tasks throws an exception.

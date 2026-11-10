@@ -226,7 +226,11 @@ export default describe(() => {
 			]);
 		});
 
-		it("plays task-specific failure sound when the build fails");
+		it("plays generic failure sound when the build fails");
+
+		it("plays task-specific failure sound when a task with a custom sound file fails");
+
+		it("doesn't play sounds when --mute option is set");
 
 		it("ignores errors when playing sounds");
 
