@@ -7,10 +7,12 @@ import CommandLine from "../infrastructure/command_line.ts";
 import Colors from "../infrastructure/colors.ts";
 import ConsoleOutput from "../infrastructure/console_output.ts";
 import Clock from "../infrastructure/clock.ts";
+import Audio from "../infrastructure/audio.ts";
 import TaskError from "./task_error.ts";
 
 const IRRELEVANT_FN = () => {};
 const IRRELEVANT_OPTIONS = { irrelevantOptions: true };
+const IRRELEVANT_FILENAME = "irrelevant_file";
 
 export default describe(() => {
 
@@ -203,6 +205,32 @@ export default describe(() => {
 				Colors.brightRed.bold("my_failure") + "\n",
 			]);
 		});
+
+	});
+
+
+	describe("sounds", () => {
+
+		it("plays success sound when the build succeeds", async () => {
+			const { tasks, cli, audio } = createCli();
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: "success.mp3",
+				failure: IRRELEVANT_FILENAME,
+			});
+
+			await runAsync({ cli, tasks });
+
+			assert.equal(audio, [
+				{ filename: "success.mp3" },
+			]);
+		});
+
+		it("plays task-specific failure sound when the build fails");
+
+		it("ignores errors when playing sounds");
+
+		it("doesn't ignore errors when playing sounds in debug mode");
 
 	});
 
@@ -411,7 +439,9 @@ function createCli({
 	const stdout = ConsoleOutput.createNull();
 	const stdoutTracker = stdout.track();
 	const clock = Clock.createNull();
-	const cli = new TaskCli(commandLine, stdout, clock);
+	const audio = Audio.createNull();
+	const audioTracker = audio.track();
+	const cli = new TaskCli(commandLine, stdout, clock, audio);
 	const tasks = Tasks.createNull({ clock });
 	tasks.setCommandLineOptions(options);
 
@@ -421,6 +451,7 @@ function createCli({
 		stdoutTracker,
 		stdout: stdoutTracker.data,
 		clock,
+		audio: audioTracker.data,
 	};
 }
 

@@ -5,6 +5,7 @@ import CommandLine, { type CommandLineOptions } from "../infrastructure/command_
 import ConsoleOutput from "../infrastructure/console_output.ts";
 import Colors from "../infrastructure/colors.ts";
 import Clock from "../infrastructure/clock.ts";
+import Audio from "../infrastructure/audio.ts";
 import Tasks, { type CommandLineOptionsSpec, type ErrorWithFailedTask, type TaskOutput } from "./tasks.ts";
 import TaskError from "./task_error.ts";
 
@@ -31,6 +32,7 @@ export default class TaskCli {
 	readonly #commandLine: CommandLine;
 	readonly #stdout: ConsoleOutput;
 	readonly #clock: Clock;
+	readonly #audio: Audio;
 
 	/**
 	 * An enum for {@link TaskCli#track}.
@@ -63,14 +65,15 @@ export default class TaskCli {
 	static create(): TaskCli {
 		ensure.signature(arguments, []);
 
-		return new TaskCli(CommandLine.create(), ConsoleOutput.createStdout(), Clock.create());
+		return new TaskCli(CommandLine.create(), ConsoleOutput.createStdout(), Clock.create(), Audio.create());
 	}
 
 	/** Internal use only. (Use a factory method instead.) */
-	constructor(commandLine: CommandLine, stdout: ConsoleOutput, clock: Clock) {
+	constructor(commandLine: CommandLine, stdout: ConsoleOutput, clock: Clock, audio: Audio) {
 		this.#commandLine = commandLine;
 		this.#stdout = stdout;
 		this.#clock = clock;
+		this.#audio = audio;
 	}
 
 	/**
@@ -126,6 +129,7 @@ export default class TaskCli {
 		try {
 			await buildFnAsync(commands, options);
 			this.#writeSuccess(successMessage, startTime);
+			await this.#playSoundAsync(tasks.successSound);
 			return null;
 		}
 		catch (err) {
@@ -155,6 +159,10 @@ export default class TaskCli {
 				ensure.unreachable(`Unrecognized action: ${action}`);
 			}
 		}
+	}
+
+	async #playSoundAsync(filename?: string): Promise<void> {
+		if (filename !== undefined) await this.#audio.playSoundIgnoringErrorsAsync(filename);
 	}
 
 	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string, startTime: number) {
