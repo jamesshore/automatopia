@@ -1,6 +1,7 @@
 ---
 name: tdd
 description: User-guided test-driven development
+disable-model-invocation: true
 ---
 
 Use this workflow for the rest of the session.
