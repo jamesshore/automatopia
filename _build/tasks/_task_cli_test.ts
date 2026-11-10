@@ -211,7 +211,7 @@ export default describe(() => {
 
 	describe("sounds", () => {
 
-		it.skip("plays success sound when the build succeeds", async () => {
+		it("plays success sound when the build succeeds", async () => {
 			const { tasks, cli, audio } = createCli();
 			tasks.defineTask("default", IRRELEVANT_FN);
 			tasks.setSounds({
@@ -222,7 +222,8 @@ export default describe(() => {
 			await runAsync({ cli, tasks });
 
 			assert.equal(audio, [
-				{ filename: "success.mp3" },
+				{ filename: "success.mp3", action: Audio.ACTION.START },
+				// no completion event because sound plays in background
 			]);
 		});
 

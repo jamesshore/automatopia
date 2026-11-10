@@ -130,7 +130,7 @@ export default class TaskCli {
 		try {
 			await buildFnAsync(commands, options);
 			this.#writeSuccess(successMessage, startTime);
-			await this.#playSoundAsync(tasks.successSound);
+			this.#playSoundInBackground(tasks.successSound);
 			return null;
 		}
 		catch (err) {
@@ -162,8 +162,9 @@ export default class TaskCli {
 		}
 	}
 
-	async #playSoundAsync(filename?: string): Promise<void> {
-		if (filename !== undefined) await this.#audio.playSoundIgnoringErrorsAsync(filename);
+	#playSoundInBackground(filename?: string): void {
+		// Sound player is deliberately not 'await'ed so sounds play in background
+		if (filename !== undefined) this.#audio.playSoundIgnoringErrorsAsync(filename);
 	}
 
 	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string, startTime: number) {
