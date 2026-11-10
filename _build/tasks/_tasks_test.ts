@@ -284,9 +284,9 @@ export default describe(() => {
 			tasks.defineTask("task3", () => {});
 
 			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: {}, failureSound: undefined },
-				{ name: "task2", description: "", options: {}, failureSound: undefined },
-				{ name: "task3", description: "", options: {}, failureSound: undefined },
+				{ name: "task1", description: "", options: {} },
+				{ name: "task2", description: "", options: {} },
+				{ name: "task3", description: "", options: {} },
 			]);
 		});
 
@@ -303,9 +303,9 @@ export default describe(() => {
 			});
 
 			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "description 1", options: {}, failureSound: undefined },
-				{ name: "task2", description: "", options: {}, failureSound: undefined },
-				{ name: "task3", description: "description 3", options: {}, failureSound: undefined },
+				{ name: "task1", description: "description 1", options: {} },
+				{ name: "task2", description: "", options: {} },
+				{ name: "task3", description: "description 3", options: {} },
 			]);
 		});
 
@@ -320,9 +320,9 @@ export default describe(() => {
 			tasks.setDescriptions({ task3: "description 3" });
 
 			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "description 1", options: {}, failureSound: undefined },
-				{ name: "task2", description: "", options: {}, failureSound: undefined },
-				{ name: "task3", description: "description 3", options: {}, failureSound: undefined },
+				{ name: "task1", description: "description 1", options: {} },
+				{ name: "task2", description: "", options: {} },
+				{ name: "task3", description: "description 3", options: {} },
 			]);
 
 		});
@@ -358,7 +358,7 @@ export default describe(() => {
 
 			assert.equal(tasks.globalOptions, {}, "global options");
 			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: {}, failureSound: undefined },
+				{ name: "task1", description: "", options: {} },
 			], "task options");
 		});
 
@@ -389,7 +389,6 @@ export default describe(() => {
 			assert.equal(tasks.listTasks(), [
 				{
 					name: "task1",
-					failureSound: undefined,
 					description: "",
 					options: {
 						option1a: { type: "boolean", short: "a", description: "description 1a" },
@@ -398,7 +397,6 @@ export default describe(() => {
 				},
 				{
 					name: "task2",
-					failureSound: undefined,
 					description: "",
 					options: { option2: { type: "boolean" } },
 				},
@@ -416,9 +414,9 @@ export default describe(() => {
 			});
 
 			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: { shared: { type: "boolean" } }, failureSound: undefined },
-				{ name: "task2", description: "", options: { shared: { type: "boolean" } }, failureSound: undefined },
-				{ name: "task3", description: "", options: {}, failureSound: undefined },
+				{ name: "task1", description: "", options: { shared: { type: "boolean" } } },
+				{ name: "task2", description: "", options: { shared: { type: "boolean" } } },
+				{ name: "task3", description: "", options: {} },
 			]);
 		});
 
@@ -460,13 +458,14 @@ export default describe(() => {
 			}, "merged options");
 			assert.equal(mergedTasks.listTasks(), [
 				{ name: "myTask", description: "my description", options: {}, failureSound: "my_task_failure.mp3" },
-				{ name: "anotherTask", description: "", options: {}, failureSound: "failure.wav" },
+				{ name: "anotherTask", description: "", options: {} },
 			], "new instance tasks and descriptions");
 			assert.equal(tasks.globalOptions, {
 				myOption: { type: "string" }
 			}, "original options");
 
 			assert.equal(mergedTasks.successSound, "success.mp3", "new instance success sound");
+			assert.equal(mergedTasks.failureSound, "failure.wav", "new instance failure sound");
 		});
 		
 		it("fails fast if multiple options specify the same short name", () => {
@@ -551,19 +550,11 @@ export default describe(() => {
 			});
 
 			assert.equal(tasks.successSound, "success.mp3");
+			assert.equal(tasks.failureSound, "failure.wav");
 			assert.equal(tasks.listTasks(), [
-				{
-					name: "task1", description: "", options: {},
-					failureSound: "failure.wav",
-				},
-				{
-					name: "task2", description: "", options: {},
-					failureSound: "failure.wav",
-				},
-				{
-					name: "task3", description: "", options: {},
-					failureSound: "failure.wav",
-				},
+				{ name: "task1", description: "", options: {} },
+				{ name: "task2", description: "", options: {} },
+				{ name: "task3", description: "", options: {} },
 			]);
 		});
 
@@ -580,18 +571,12 @@ export default describe(() => {
 			});
 
 			assert.equal(tasks.listTasks(), [
-				{
-					name: "task1", description: "", options: {},
-					failureSound: "failure.wav",
-				},
+				{ name: "task1", description: "", options: {} },
 				{
 					name: "task2", description: "", options: {},
 					failureSound: "task2_failure.mp3",
 				},
-				{
-					name: "task3", description: "", options: {},
-					failureSound: "failure.wav",
-				},
+				{ name: "task3", description: "", options: {} },
 			]);
 		});
 
@@ -612,11 +597,9 @@ export default describe(() => {
 			});
 
 			assert.equal(tasks.successSound, "new_success.mp3");
+			assert.equal(tasks.failureSound, "new_failure.wav");
 			assert.equal(tasks.listTasks(), [
-				{
-					name: "task1", description: "", options: {},
-					failureSound: "new_failure.wav",
-				},
+				{ name: "task1", description: "", options: {} },
 				{
 					name: "task2", description: "", options: {},
 					failureSound: "new_task2_failure.mp3",
@@ -629,15 +612,10 @@ export default describe(() => {
 			});
 
 			assert.equal(tasks.successSound, "final_success.mp3");
+			assert.equal(tasks.failureSound, "final_failure.wav");
 			assert.equal(tasks.listTasks(), [
-				{
-					name: "task1", description: "", options: {},
-					failureSound: "final_failure.wav",
-				},
-				{
-					name: "task2", description: "", options: {},
-					failureSound: "final_failure.wav",
-				},
+				{ name: "task1", description: "", options: {} },
+				{ name: "task2", description: "", options: {} },
 			]);
 		});
 

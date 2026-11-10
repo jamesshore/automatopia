@@ -173,6 +173,13 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	}
 
 	/**
+	 * @returns {string | undefined} The global failure sound file path, or undefined if none has been configured.
+	 */
+	get failureSound(): string | undefined {
+		return this.#failureSound;
+	}
+
+	/**
 	 * Runs the requested tasks. Each task is run one at a time in the order provided.
 	 * @param {string[]} tasksToRun The names of the tasks to run.
 	 * @param {parms} parms An arbitrary object to provide to tasks when they run.
@@ -287,8 +294,9 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	}
 
 	/**
-	 * Set sound files. The success file is available from {@link Tasks#successSound}; the failure file is
-	 * included in each task returned by {@link Tasks#listTasks} as `failureSound`.
+	 * Set sound files. The success and failure files are available from {@link Tasks#successSound} and
+	 * {@link Tasks#failureSound}; task-specific failure files are included in the tasks returned by
+	 * {@link Tasks#listTasks} as `failureSound`.
 	 * @param {object} sounds Paths to the sound files.
 	 * @param {string} sounds.success Path to the success sound file.
 	 * @param {string} sounds.failure Path to the failure sound file used for tasks without an override.
@@ -310,8 +318,9 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 
 	/**
 	 * Provides a list of all defined tasks with their descriptions (empty string when none), task-specific options
-	 * (empty object when none), and path to failure sound file (undefined if none). Global options are available from
-	 * {@link Tasks#globalOptions} and the success sound file is available from {@link Tasks#successSound}.
+	 * (empty object when none), and path to task-specific failure sound file (omitted if none). Global options are
+	 * available from {@link Tasks#globalOptions} and the global sound files are available from
+	 * {@link Tasks#successSound} and {@link Tasks#failureSound}.
 	 * @returns {TaskDescription[]} Each task in the order it was added.
 	 */
 	listTasks(): TaskDescription[] {
@@ -328,8 +337,9 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 				name: taskName,
 				description,
 				options,
-				failureSound: this.#taskFailureSounds[taskName] ?? this.#failureSound,
 			};
+			const failureSound = this.#taskFailureSounds[taskName];
+			if (failureSound !== undefined) task.failureSound = failureSound;
 
 			return task;
 		});
