@@ -7,12 +7,18 @@ import OutputTracker from "./low_level/output_tracker.ts";
 import EventEmitter from "node:events";
 
 const PLAY_EVENT = "play";
+const ACTION = {
+	START: "start",
+	END: "end",
+	FAILURE: "end_with_failure",
+	FAILURE_IGNORED: "end_with_ignored_failure",
+} as const;
 
-export interface AudioOutput {
-	filename: string;
-	failed?: true;
-	failedButIgnored?: true;
-}
+export type AudioOutput =
+	| { action: typeof ACTION.START, filename: string }
+	| { action: typeof ACTION.END, filename: string }
+	| { action: typeof ACTION.FAILURE, filename: string }
+	| { action: typeof ACTION.FAILURE_IGNORED, filename: string };
 
 /** Plays audio files using the operating system's player. */
 export default class Audio {
@@ -20,6 +26,14 @@ export default class Audio {
 	readonly #platform: Platform;
 	readonly #shell: Pick<Shell, "execAsync">;
 	readonly #emitter: EventEmitter;
+
+	/**
+	 * An enum for {@link Audio#track}.
+	 * @returns {{START: string, END: string, FAILURE: string, FAILURE_IGNORED: string}}
+	 */
+	static get ACTION(): typeof ACTION {
+		return ACTION;
+	}
 
 	/**
 	 * Factory method. Creates an audio player using the system's playback program.
@@ -60,12 +74,13 @@ export default class Audio {
 	async playSoundAsync(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
 
+		this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.START });
 		try {
 			await this.#runPlayerAsync(filename);
-			this.#emitter.emit(PLAY_EVENT, { filename });
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.END });
 		}
 		catch (err) {
-			this.#emitter.emit(PLAY_EVENT, { filename, failed: true });
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.FAILURE });
 			throw err;
 		}
 	}
@@ -77,18 +92,20 @@ export default class Audio {
 	async playSoundIgnoringErrorsAsync(filename: string): Promise<void> {
 		ensure.signature(arguments, [ String ]);
 
+		this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.START });
 		try {
 			await this.#runPlayerAsync(filename);
-			this.#emitter.emit(PLAY_EVENT, { filename });
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.END });
 		}
 		catch (err) {
-			this.#emitter.emit(PLAY_EVENT, { filename, failedButIgnored: true });
+			this.#emitter.emit(PLAY_EVENT, { filename, action: ACTION.FAILURE_IGNORED });
 		}
 	}
 
 	/**
-	 * Track which files are played.
+	 * Track when files start and finish playing, including failures. Each action is tracked with its filename and action.
 	 * @returns {OutputTracker<AudioOutput>} The output tracker.
+	 * @see Audio.ACTION
 	 */
 	track(): OutputTracker<AudioOutput> {
 		ensure.signature(arguments, []);

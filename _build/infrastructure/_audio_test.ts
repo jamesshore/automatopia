@@ -94,8 +94,10 @@ export default describe(() => {
 			await audio.playSoundIgnoringErrorsAsync("second.wav");
 
 			assert.equal(tracker.data, [
-				{ filename: "first.mp3" },
-				{ filename: "second.wav" }
+				{ filename: "first.mp3", action: Audio.ACTION.START },
+				{ filename: "first.mp3", action: Audio.ACTION.END },
+				{ filename: "second.wav", action: Audio.ACTION.START },
+				{ filename: "second.wav", action: Audio.ACTION.END },
 			]);
 		});
 
@@ -111,8 +113,10 @@ export default describe(() => {
 			await assert.errorAsync(() => audio.playSoundAsync("second.wav"));
 
 			assert.equal(tracker.data, [
-				{ filename: "first.mp3", failed: true },
-				{ filename: "second.wav", failed: true }
+				{ filename: "first.mp3", action: Audio.ACTION.START },
+				{ filename: "first.mp3", action: Audio.ACTION.FAILURE },
+				{ filename: "second.wav", action: Audio.ACTION.START },
+				{ filename: "second.wav", action: Audio.ACTION.FAILURE },
 			]);
 		});
 
@@ -128,8 +132,10 @@ export default describe(() => {
 			await audio.playSoundIgnoringErrorsAsync("second.wav");
 
 			assert.equal(tracker.data, [
-				{ filename: "first.mp3", failedButIgnored: true },
-				{ filename: "second.wav", failedButIgnored: true }
+				{ filename: "first.mp3", action: Audio.ACTION.START },
+				{ filename: "first.mp3", action: Audio.ACTION.FAILURE_IGNORED },
+				{ filename: "second.wav", action: Audio.ACTION.START },
+				{ filename: "second.wav", action: Audio.ACTION.FAILURE_IGNORED },
 			]);
 		});
 
