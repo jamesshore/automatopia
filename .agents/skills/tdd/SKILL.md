@@ -14,6 +14,6 @@ When I ask you to fill out a test, I probably won't say which test. Look to see 
 
 When implementing production code, don't add features that aren't described by the tests. But do analyze what you added and describe what behavior is missing, unless I already have placeholder tests for it. Draw my attention to your suggestion with the 🏓 emoji. Don't write new tests unless I ask you to.
 
-Before making any change, double-check the source code, as I often make changes to the code between prompts.
+Before making any change, double-check the source code, as I often make changes to the code between prompts. Pay particular attention to the changes I make as an example of the code style and design I'm looking for, but also consider that I might have made a mistake. If you see a mistake, let me know and draw my attention to it with the 🏓 emoji.
 
 Summarize your changes by telling me what file and method you modified.
