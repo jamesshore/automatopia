@@ -167,7 +167,10 @@ Starting 23 Oct 2026, this codebase has been developed with the assistance of LL
 
 * *TO BE RELEASED:*
   * Added Platform class for platform information such as OS, node version, etc.
-  * Added Audio class for playing audio files.
+  * Added Audio class for playing audio files. It shells out to a player. NOTE: Windows and Linux players only support .wav files at the time of this writing.
+  * Sounds can be specified on Tasks with .setSounds(). Various ways of getting sounds exist.
+  * TaskCli plays sounds when the build completes, if configured, and has a --mute option if sounds are configured.
+  * --debug displays a warning if sounds can't play for some reason (e.g., player not found, sound file not found). Otherwise, they play in the background and errors are ignored.
 * *6 Nov 2026:* Reformatted elapsed time at end of build, and build failures now show elapsed time too.
 * *6 Nov 2026:* BREAKING CHANGE: Renamed Tasks.globalOptionsSpec --> Tasks.globalOptions
 * *5 Nov 2026:* BREAKING CHANGE: Command-line option specification has moved from Tasks.create() to Tasks.setCommandLineOptions(). Task-specific options are now supported and are listed in the command-line help.
@@ -200,7 +203,5 @@ Starting 23 Oct 2026, this codebase has been developed with the assistance of LL
 
 
 ## Future ideas
-* Modify Tasks and TaskCli to configure and play sounds (move out of watch.ts)
-  * Add --no-sound default option; only show it when sounds are configured
 * Move file watching into TaskCli (--watch option)
 * Add ability to automatically run specific builds with a single key while in watch mode
