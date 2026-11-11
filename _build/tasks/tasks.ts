@@ -1,10 +1,10 @@
 // Copyright Titanium I.T. LLC. License granted under terms of "The MIT License."
 import * as ensure from "../util/ensure.ts";
+import { ANY_TYPE } from "../util/ensure.ts";
 import Clock from "../infrastructure/clock.ts";
 import OutputTracker from "../infrastructure/low_level/output_tracker.ts";
 import FileSystem from "../infrastructure/file_system.ts";
 import EventEmitter from "node:events";
-import { ANY_TYPE } from "../util/ensure.ts";
 import type { ParserOptionsSpec } from "../infrastructure/command_line.ts";
 
 export interface CommandLineOptionsSpec {
@@ -38,7 +38,6 @@ export interface TaskDescription {
 	options: Record<string, ParserOptionsSpec[string] & {
 		description?: string;
 	}>;
-	failureSound?: string;
 }
 
 export interface ErrorWithFailedTask extends Error {
@@ -180,6 +179,23 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	}
 
 	/**
+	 * Get the sound to play if a task fails.
+	 * @param {string} taskName The name of the task.
+	 * @returns {string | undefined} The failure sound file path for the task. If no task-specific failure sound has
+	 *   been defined, falls back to {@link Tasks#failureSound}. If no global failure sound has been configured either,
+	 *   returns undefined.
+	 */
+	failureSoundFor(taskName: string): string | undefined {
+		ensure.signature(arguments, [ String ]);
+		ensure.that(
+			this.hasTask(taskName),
+			`Attempted to get failure sound for '${taskName}', but that task hasn't been defined`,
+		);
+
+		return this.#taskFailureSounds[taskName] ?? this.#failureSound;
+	}
+
+	/**
 	 * Runs the requested tasks. Each task is run one at a time in the order provided.
 	 * @param {string[]} tasksToRun The names of the tasks to run.
 	 * @param {parms} parms An arbitrary object to provide to tasks when they run.
@@ -295,8 +311,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 
 	/**
 	 * Set sound files. The success and failure files are available from {@link Tasks#successSound} and
-	 * {@link Tasks#failureSound}; task-specific failure files are included in the tasks returned by
-	 * {@link Tasks#listTasks} as `failureSound`.
+	 * {@link Tasks#failureSound}; task-specific failure files are available from {@link Tasks#failureSoundFor}.
 	 * @param {object} sounds Paths to the sound files.
 	 * @param {string} sounds.success Path to the success sound file.
 	 * @param {string} sounds.failure Path to the failure sound file used for tasks without an override.
@@ -317,31 +332,25 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	}
 
 	/**
-	 * Provides a list of all defined tasks with their descriptions (empty string when none), task-specific options
-	 * (empty object when none), and path to task-specific failure sound file (omitted if none). Global options are
-	 * available from {@link Tasks#globalOptions} and the global sound files are available from
-	 * {@link Tasks#successSound} and {@link Tasks#failureSound}.
+	 * Provides a list of all defined tasks with their descriptions (empty string when none) and task-specific options
+	 * (empty object when none). Global options are available from {@link Tasks#globalOptions}.
 	 * @returns {TaskDescription[]} Each task in the order it was added.
 	 */
 	listTasks(): TaskDescription[] {
 		ensure.signature(arguments, []);
 
-		return Object.keys(this.#taskFns).map(taskName => {
-			const description = this.#descriptions[taskName] ?? "";
+		return Object.keys(this.#taskFns).map(name => {
+			const description = this.#descriptions[name] ?? "";
 			const options: CommandLineOptionsSpec = {};
 			Object.entries(this.#options).forEach(([ optionName, { tasks, ...spec } ]) => {
-				if (tasks?.includes(taskName)) options[optionName] = spec;
+				if (tasks?.includes(name)) options[optionName] = spec;
 			});
 
-			const task: TaskDescription = {
-				name: taskName,
+			return {
+				name,
 				description,
 				options,
 			};
-			const failureSound = this.#taskFailureSounds[taskName];
-			if (failureSound !== undefined) task.failureSound = failureSound;
-
-			return task;
 		});
 	}
 

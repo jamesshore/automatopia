@@ -6,6 +6,8 @@ import Clock from "../infrastructure/clock.ts";
 import FileSystem from "../infrastructure/file_system.ts";
 
 const IRRELEVANT_OPTIONS = { irrelevantOptions: true };
+const IRRELEVANT_FILENAME = "irrelevant";
+const IRRELEVANT_FN = () => {};
 
 export default describe(() => {
 
@@ -199,9 +201,9 @@ export default describe(() => {
 		it("throws exception when task has already been defined", async () => {
 			const { tasks } = createTasks();
 
-			tasks.defineTask("my_task", () => {});
+			tasks.defineTask("my_task", IRRELEVANT_FN);
 			await assert.errorAsync(
-				() => tasks.defineTask("my_task", () => {}),
+				() => tasks.defineTask("my_task", IRRELEVANT_FN),
 				"Task already defined: my_task",
 			);
 		});
@@ -270,7 +272,7 @@ export default describe(() => {
 		it("says if a task exists", () => {
 			const { tasks } = createTasks();
 
-			tasks.defineTask("my_task", () => {});
+			tasks.defineTask("my_task", IRRELEVANT_FN);
 
 			assert.equal(tasks.hasTask("my_task"), true, "should have task");
 			assert.equal(tasks.hasTask("no_such_task"), false, "should not have task");
@@ -279,9 +281,9 @@ export default describe(() => {
 		it("provides a list of defined tasks", () => {
 			const { tasks } = createTasks();
 
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
-			tasks.defineTask("task3", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
+			tasks.defineTask("task3", IRRELEVANT_FN);
 
 			assert.equal(tasks.listTasks(), [
 				{ name: "task1", description: "", options: {} },
@@ -293,9 +295,9 @@ export default describe(() => {
 		it("allows descriptions to be added to tasks", () => {
 			const { tasks } = createTasks();
 
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
-			tasks.defineTask("task3", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
+			tasks.defineTask("task3", IRRELEVANT_FN);
 
 			tasks.setDescriptions({
 				task1: "description 1",
@@ -312,9 +314,9 @@ export default describe(() => {
 		it("can add descriptions in stages", () => {
 			const { tasks } = createTasks();
 
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
-			tasks.defineTask("task3", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
+			tasks.defineTask("task3", IRRELEVANT_FN);
 
 			tasks.setDescriptions({ task1: "description 1" });
 			tasks.setDescriptions({ task3: "description 3" });
@@ -338,7 +340,7 @@ export default describe(() => {
 
 		it("throws an exception when setting the description for a task that already has a description", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("my_task", () => {});
+			tasks.defineTask("my_task", IRRELEVANT_FN);
 			tasks.setDescriptions({ my_task: "my description" });
 
 			assert.error(
@@ -354,7 +356,7 @@ export default describe(() => {
 
 		it("defaults to having no options", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
 
 			assert.equal(tasks.globalOptions, {}, "global options");
 			assert.equal(tasks.listTasks(), [
@@ -376,8 +378,8 @@ export default describe(() => {
 
 		it("has task-specific options", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
 
 			const options = {
 				option1a: { type: "boolean", short: "a", description: "description 1a", tasks: [ "task1" ] },
@@ -405,9 +407,9 @@ export default describe(() => {
 
 		it("supports multiple tasks per option", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
-			tasks.defineTask("task3", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
+			tasks.defineTask("task3", IRRELEVANT_FN);
 
 			tasks.setCommandLineOptions({
 				shared: { type: "boolean", tasks: [ "task1", "task2" ] },
@@ -422,7 +424,7 @@ export default describe(() => {
 
 		it("provides command-line option specification", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
 			tasks.setCommandLineOptions({
 				global: { type: "boolean", short: "g", description: "global option" },
 				specific: { type: "string", multiple: true, tasks: [ "task1" ], description: "task option" },
@@ -436,8 +438,8 @@ export default describe(() => {
 
 		it("merges reserved command-line options to create a new Tasks object that contains both", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("myTask", () => {});
-			tasks.defineTask("anotherTask", () => {});
+			tasks.defineTask("myTask", IRRELEVANT_FN);
+			tasks.defineTask("anotherTask", IRRELEVANT_FN);
 			tasks.setDescriptions({ myTask: "my description" });
 			tasks.setCommandLineOptions({ myOption: { type: "string" } });
 			tasks.setSounds({
@@ -457,7 +459,7 @@ export default describe(() => {
 				reserved: { type: "boolean" },
 			}, "merged options");
 			assert.equal(mergedTasks.listTasks(), [
-				{ name: "myTask", description: "my description", options: {}, failureSound: "my_task_failure.mp3" },
+				{ name: "myTask", description: "my description", options: {} },
 				{ name: "anotherTask", description: "", options: {} },
 			], "new instance tasks and descriptions");
 			assert.equal(tasks.globalOptions, {
@@ -466,6 +468,7 @@ export default describe(() => {
 
 			assert.equal(mergedTasks.successSound, "success.mp3", "new instance success sound");
 			assert.equal(mergedTasks.failureSound, "failure.wav", "new instance failure sound");
+			assert.equal(mergedTasks.failureSoundFor("myTask"), "my_task_failure.mp3", "new instance task failure sound");
 		});
 		
 		it("fails fast if multiple options specify the same short name", () => {
@@ -513,7 +516,7 @@ export default describe(() => {
 
 		it("fails fast if reserved options collide with task option names", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("myTask", () => {});
+			tasks.defineTask("myTask", IRRELEVANT_FN);
 			tasks.setCommandLineOptions({ myOption: { type: "string", tasks: [ "myTask" ] } });
 
 			assert.error(
@@ -524,7 +527,7 @@ export default describe(() => {
 
 		it("fails fast if reserved options collide with task option short names", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("myTask", () => {});
+			tasks.defineTask("myTask", IRRELEVANT_FN);
 			tasks.setCommandLineOptions({ myOption: { type: "string", short: "a", tasks: [ "myTask" ] } });
 
 			assert.error(
@@ -538,11 +541,18 @@ export default describe(() => {
 
 	describe("sound files", () => {
 
+		it("defaults to no sounds", () => {
+			const { tasks } = createTasks();
+			tasks.defineTask("my_task", IRRELEVANT_FN);
+
+			assert.isUndefined(tasks.successSound, "success sound");
+			assert.isUndefined(tasks.failureSound, "failure sound");
+			assert.isUndefined(tasks.failureSoundFor("my_task"), "task failure sound");
+		});
+
 		it("supports global success and failure sound files", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
-			tasks.defineTask("task3", () => {});
+			tasks.defineTask("my_task", IRRELEVANT_FN);
 
 			tasks.setSounds({
 				success: "success.mp3",
@@ -551,39 +561,28 @@ export default describe(() => {
 
 			assert.equal(tasks.successSound, "success.mp3");
 			assert.equal(tasks.failureSound, "failure.wav");
-			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: {} },
-				{ name: "task2", description: "", options: {} },
-				{ name: "task3", description: "", options: {} },
-			]);
+			assert.equal(tasks.failureSoundFor("my_task"), "failure.wav");
 		});
 
 		it("can override failure sound file on a task-by-task basis", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
-			tasks.defineTask("task3", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
 
 			tasks.setSounds({
-				success: "success.mp3",
-				failure: "failure.wav",
+				success: IRRELEVANT_FILENAME,
+				failure: "generic_failure.wav",
 				taskFailure: { task2: "task2_failure.mp3" },
 			});
 
-			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: {} },
-				{
-					name: "task2", description: "", options: {},
-					failureSound: "task2_failure.mp3",
-				},
-				{ name: "task3", description: "", options: {} },
-			]);
+			assert.equal(tasks.failureSoundFor("task1"), "generic_failure.wav");
+			assert.equal(tasks.failureSoundFor("task2"), "task2_failure.mp3");
 		});
 
 		it("replaces previous sounds when called again", () => {
 			const { tasks } = createTasks();
-			tasks.defineTask("task1", () => {});
-			tasks.defineTask("task2", () => {});
+			tasks.defineTask("task1", IRRELEVANT_FN);
+			tasks.defineTask("task2", IRRELEVANT_FN);
 			tasks.setSounds({
 				success: "original_success.mp3",
 				failure: "original_failure.wav",
@@ -598,13 +597,8 @@ export default describe(() => {
 
 			assert.equal(tasks.successSound, "new_success.mp3");
 			assert.equal(tasks.failureSound, "new_failure.wav");
-			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: {} },
-				{
-					name: "task2", description: "", options: {},
-					failureSound: "new_task2_failure.mp3",
-				},
-			]);
+			assert.equal(tasks.failureSoundFor("task1"), "new_failure.wav", "task1 after second call");
+			assert.equal(tasks.failureSoundFor("task2"), "new_task2_failure.mp3", "task2 after second call");
 
 			tasks.setSounds({
 				success: "final_success.mp3",
@@ -613,13 +607,11 @@ export default describe(() => {
 
 			assert.equal(tasks.successSound, "final_success.mp3");
 			assert.equal(tasks.failureSound, "final_failure.wav");
-			assert.equal(tasks.listTasks(), [
-				{ name: "task1", description: "", options: {} },
-				{ name: "task2", description: "", options: {} },
-			]);
+			assert.equal(tasks.failureSoundFor("task1"), "final_failure.wav", "task1 after third call");
+			assert.equal(tasks.failureSoundFor("task2"), "final_failure.wav", "task2 after third call");
 		});
 
-		it("fails fast when a task hasn't been defined", () => {
+		it("fails fast when setting sounds for tasks that haven't been defined", () => {
 			const { tasks } = createTasks();
 
 			assert.error(
@@ -632,6 +624,14 @@ export default describe(() => {
 			);
 		});
 
+		it("fails fast when attempting to retrieve sound for tasks that haven't been defined", () => {
+			const { tasks } = createTasks();
+
+			assert.error(
+				() => tasks.failureSoundFor("missing_task"),
+				"Attempted to get failure sound for 'missing_task', but that task hasn't been defined",
+			);
+		});
 
 	});
 
