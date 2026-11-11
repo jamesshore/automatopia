@@ -20,6 +20,9 @@ const RESERVED_OPTIONS = {
 	help: { type: "boolean", short: "h", description: "Show help" },
 	debug: { type: "boolean", description: "Show extra details, including error stack traces" },
 } as const;
+const RESERVED_SOUND_OPTIONS = {
+	mute: { type: "boolean", description: "Don't play sounds" },
+} as const;
 
 type HelpRow = { label: string; description: string };
 
@@ -168,12 +171,13 @@ export default class TaskCli {
 	}
 
 	#playSoundInBackground(filename?: string): void {
-		// Sound player is deliberately not 'await'ed so sounds play in background
+		// Sound player is deliberately not 'await'ed so that sounds play in background
 		if (filename !== undefined) this.#audio.playSoundIgnoringErrorsAsync(filename);
 	}
 
 	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string, startTime: number) {
-		tasks = tasks.withReservedOptions(RESERVED_OPTIONS);
+		const soundOptions = tasks.hasSounds ? RESERVED_SOUND_OPTIONS : {};
+		tasks = tasks.withReservedOptions({ ...RESERVED_OPTIONS, ...soundOptions });
 
 		const parserOptions = tasks.parserOptionsSpec;
 		const { commands, options, error } = this.#commandLine.parse(parserOptions);

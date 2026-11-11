@@ -273,7 +273,21 @@ export default describe(() => {
 			assert.equal(audio, [{ filename: "task_failure.mp3", action: Audio.ACTION.START }]);
 		});
 
-		it("doesn't play sounds when --mute option is set");
+		it.skip("doesn't play sounds when --mute option is set", async () => {
+			const { tasks, cli, audio } = createCli({
+				args: [ "--mute" ],
+			});
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: IRRELEVANT_FILENAME,
+			});
+
+			const { returnValue } = await runAsync({ cli, tasks });
+
+			assert.equal(returnValue, null, "build should have run");
+			assert.equal(audio, []);
+		});
 
 		it("doesn't play sounds when displaying help");
 
@@ -378,6 +392,24 @@ export default describe(() => {
 					"\n",
 				]);
 			}
+		});
+
+		it("adds --mute global option when sounds have been defined", async () => {
+			const { tasks, cli, stdout } = createCli({ args: [ "--help" ] });
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: IRRELEVANT_FILENAME,
+			});
+
+			const { returnValue } = await runAsync({ cli, tasks });
+
+			assert.equal(returnValue, TaskCli.CLI_FAILURE);
+			assert.equal(stdout.slice(0, 4), [
+				`\n${Colors.brightWhite.underline("Global options:")}\n`,
+				`${Colors.white.bold("--debug    ")}  Show extra details, including error stack traces\n`,
+				`${Colors.white.bold("--help (-h)")}  Show help\n`,
+				`${Colors.white.bold("--mute     ")}  Don't play sounds\n`,
+			]);
 		});
 
 		it("displays global options in alphabetical order", async () => {
