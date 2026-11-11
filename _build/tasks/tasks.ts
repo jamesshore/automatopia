@@ -197,6 +197,13 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	}
 
 	/**
+	 * @returns {boolean} True if sound files have been configured (see {@link Tasks#setSounds}).
+	 */
+	get hasSounds(): boolean {
+		return this.#successSound !== undefined;
+	}
+
+	/**
 	 * Runs the requested tasks. Each task is run one at a time in the order provided.
 	 * @param {string[]} tasksToRun The names of the tasks to run.
 	 * @param {parms} parms An arbitrary object to provide to tasks when they run.

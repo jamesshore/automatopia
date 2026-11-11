@@ -548,6 +548,7 @@ export default describe(() => {
 			assert.isUndefined(tasks.successSound, "success sound");
 			assert.isUndefined(tasks.failureSound, "failure sound");
 			assert.isUndefined(tasks.failureSoundFor("my_task"), "task failure sound");
+			assert.equal(tasks.hasSounds, false, "has sounds");
 		});
 
 		it("supports global success and failure sound files", () => {
@@ -562,6 +563,7 @@ export default describe(() => {
 			assert.equal(tasks.successSound, "success.mp3");
 			assert.equal(tasks.failureSound, "failure.wav");
 			assert.equal(tasks.failureSoundFor("my_task"), "failure.wav");
+			assert.equal(tasks.hasSounds, true);
 		});
 
 		it("can override failure sound file on a task-by-task basis", () => {
