@@ -261,7 +261,25 @@ export default describe(() => {
 			assert.equal(audio, [{ filename: "failure.wav", action: Audio.ACTION.START }]);
 		});
 
-		it("plays task-specific failure sound when a task with a custom sound file fails");
+		it("plays task-specific failure sound when a task with a custom sound file fails", async () => {
+			const { tasks, cli, audio } = createCli({
+				args: [ "error_task" ],
+			});
+			tasks.defineTask("error_task", () => {
+				throw new Error("irrelevant_message");
+			});
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: IRRELEVANT_FILENAME,
+				taskFailure: { error_task: "task_failure.mp3" },
+			});
+
+			await runAsync({ cli, tasks, buildFnAsync: async () => {
+				await tasks.runTasksAsync([ "error_task" ], IRRELEVANT_OPTIONS);
+			}});
+
+			assert.equal(audio, [{ filename: "task_failure.mp3", action: Audio.ACTION.START }]);
+		});
 
 		it("doesn't play sounds when --mute option is set");
 

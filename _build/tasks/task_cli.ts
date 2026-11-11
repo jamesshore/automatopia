@@ -138,8 +138,12 @@ export default class TaskCli {
 
 			const showStack = options.debug === true || !(err instanceof TaskError);
 			this.#writeFailure(failureMessage, showStack ? err.stack : err.message, startTime);
-			this.#playSoundInBackground(tasks.failureSound);
-			return (err as ErrorWithFailedTask).failedTask ?? BUILD_FAILURE;
+
+			const failedTask = (err as ErrorWithFailedTask).failedTask ?? BUILD_FAILURE;
+			const failureSound = failedTask === BUILD_FAILURE ? tasks.failureSound : tasks.failureSoundFor(failedTask);
+			this.#playSoundInBackground(failureSound);
+
+			return failedTask;
 		}
 		finally {
 			tasks.off(Tasks.TASK_EVENT, writeTaskEvent);
