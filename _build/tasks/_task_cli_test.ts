@@ -11,6 +11,9 @@ import Audio from "../infrastructure/audio.ts";
 import TaskError from "./task_error.ts";
 
 const IRRELEVANT_FN = () => {};
+const ERROR_FN = () => {
+	throw new Error("irrelevant_message");
+};
 const IRRELEVANT_OPTIONS = { irrelevantOptions: true };
 const IRRELEVANT_FILENAME = "irrelevant_file";
 
@@ -77,10 +80,7 @@ export default describe(() => {
 			const { tasks, cli } = createCli({});
 			tasks.defineTask("default", IRRELEVANT_FN);
 
-			const buildFnAsync = () => {
-				throw new Error("my error");
-			};
-			const { returnValue } = await runAsync({ cli, tasks, failureMessage: "my message", buildFnAsync });
+			const { returnValue } = await runAsync({ cli, tasks, failureMessage: "my message", buildFnAsync: ERROR_FN });
 
 			assert.equal(returnValue, TaskCli.BUILD_FAILURE);
 		});
@@ -89,9 +89,7 @@ export default describe(() => {
 			const { tasks, cli } = createCli({
 				args: [ "my_task" ],
 			});
-			tasks.defineTask("my_task", () => {
-				throw new Error("my_error");
-			});
+			tasks.defineTask("my_task", ERROR_FN);
 
 			const buildFnAsync = async () => {
 				await tasks.runTasksAsync([ "my_task" ], IRRELEVANT_OPTIONS);
@@ -231,9 +229,7 @@ export default describe(() => {
 			const { tasks, cli, audio } = createCli({
 				args: [ "error_task" ],
 			});
-			tasks.defineTask("error_task", () => {
-				throw new Error("irrelevant_message");
-			});
+			tasks.defineTask("error_task", ERROR_FN);
 			tasks.setSounds({
 				success: IRRELEVANT_FILENAME,
 				failure: "failure.wav",
@@ -254,9 +250,7 @@ export default describe(() => {
 				failure: "failure.wav",
 			});
 
-			await runAsync({ cli, tasks, buildFnAsync: () => {
-				throw new Error("irrelevant_message");
-			}});
+			await runAsync({ cli, tasks, buildFnAsync: ERROR_FN });
 
 			assert.equal(audio, [{ filename: "failure.wav", action: Audio.ACTION.START }]);
 		});
@@ -265,9 +259,7 @@ export default describe(() => {
 			const { tasks, cli, audio } = createCli({
 				args: [ "error_task" ],
 			});
-			tasks.defineTask("error_task", () => {
-				throw new Error("irrelevant_message");
-			});
+			tasks.defineTask("error_task", ERROR_FN);
 			tasks.setSounds({
 				success: IRRELEVANT_FILENAME,
 				failure: IRRELEVANT_FILENAME,
