@@ -7,7 +7,7 @@ import CommandLine from "../infrastructure/command_line.ts";
 import Colors from "../infrastructure/colors.ts";
 import ConsoleOutput from "../infrastructure/console_output.ts";
 import Clock from "../infrastructure/clock.ts";
-import Audio from "../infrastructure/audio.ts";
+import Audio, { type AudioOutput } from "../infrastructure/audio.ts";
 import TaskError from "./task_error.ts";
 
 const IRRELEVANT_FN = () => {};
@@ -273,7 +273,7 @@ export default describe(() => {
 			assert.equal(audio, [{ filename: "task_failure.mp3", action: Audio.ACTION.START }]);
 		});
 
-		it.skip("doesn't play sounds when --mute option is set", async () => {
+		it("doesn't play success sound when --mute option is set", async () => {
 			const { tasks, cli, audio } = createCli({
 				args: [ "--mute" ],
 			});
@@ -289,13 +289,97 @@ export default describe(() => {
 			assert.equal(audio, []);
 		});
 
-		it("doesn't play sounds when displaying help");
+		it("doesn't play failure sound when --mute option is set", async () => {
+			const { tasks, cli, audio } = createCli({
+				args: [ "--mute" ],
+			});
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: IRRELEVANT_FILENAME,
+			});
 
-		it("doesn't play sounds when command-line parsing fails");
+			await runAsync({ cli, tasks, buildFnAsync: ERROR_FN });
+			assert.equal(audio, []);
+		});
 
-		it("ignores errors when playing sounds");
+		it("doesn't play sounds when displaying help", async () => {
+			const { tasks, cli, audio } = createCli({
+				args: [ "--help" ],
+			});
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: IRRELEVANT_FILENAME,
+			});
 
-		it("doesn't ignore errors when playing sounds in debug mode");
+			await runAsync({ cli, tasks });
+			assert.equal(audio, []);
+		});
+
+		it("doesn't play sounds when given bad command line", async () => {
+			const { tasks, cli, audio } = createCli({
+				args: [ "--no-such-option" ],
+			});
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: IRRELEVANT_FILENAME,
+			});
+
+			await runAsync({ cli, tasks });
+			assert.equal(audio, []);
+		});
+
+		it("ignores errors when playing sounds", async () => {
+			const { tasks, cli, audio } = createCli({
+				audio: Audio.createNull([ { fail: true } ]),
+			});
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: "success.mp3",
+				failure: IRRELEVANT_FILENAME,
+			});
+
+			await runAsync({ cli, tasks });
+			await waitForSoundToFinishAsync(audio);
+
+			assert.equal(audio, [
+				{ filename: "success.mp3", action: Audio.ACTION.START },
+				{ filename: "success.mp3", action: Audio.ACTION.FAILURE_IGNORED },
+			]);
+
+			async function waitForSoundToFinishAsync(audio: AudioOutput[]): Promise<void> {
+				while (audio.at(-1)?.action === Audio.ACTION.START) {
+					await new Promise(resolve => setImmediate(resolve));
+				}
+			}
+		});
+
+		it("writes an error message when sounds fail in debug mode (and it doesn't play in background)", async () => {
+			const { tasks, cli, audio, stdout } = createCli({
+				args: [ "--debug" ],
+				audio: Audio.createNull([ { fail: true } ]),
+			});
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: "success.mp3",
+				failure: IRRELEVANT_FILENAME,
+			});
+
+			const { returnValue } = await runAsync({ cli, tasks });
+
+			assert.equal(returnValue, null, "sound errors shouldn't affect build result");
+			assert.equal(stdout.slice(1), [
+				"\n" +
+				Colors.brightYellow.inverse("   WARNING   ") + "\n" +
+				Colors.brightYellow('Audio player failed with exit code 1: aplay "success.mp3"') + "\n" +
+				Colors.yellow("Disable this warning with --mute, removing sounds, or removing --debug option") + "\n",
+			]);
+			assert.equal(audio, [
+				{ filename: "success.mp3", action: Audio.ACTION.START },
+				{ filename: "success.mp3", action: Audio.ACTION.FAILURE },
+			]);
+		});
 
 	});
 
@@ -517,12 +601,12 @@ export default describe(() => {
 function createCli({
 	args = [],
 	options = {},
-}: { args?: string[]; options?: CommandLineOptionsSpec } = {}) {
+	audio = Audio.createNull(),
+}: { args?: string[]; options?: CommandLineOptionsSpec; audio?: Audio } = {}) {
 	const commandLine = CommandLine.createNull({ args });
 	const stdout = ConsoleOutput.createNull();
 	const stdoutTracker = stdout.track();
 	const clock = Clock.createNull();
-	const audio = Audio.createNull();
 	const audioTracker = audio.track();
 	const cli = new TaskCli(commandLine, stdout, clock, audio);
 	const tasks = Tasks.createNull({ clock });

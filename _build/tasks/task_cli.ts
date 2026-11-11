@@ -83,7 +83,8 @@ export default class TaskCli {
 	 * Interpret command-line arguments, run the build, and display success or failure. "Failure" means the build threw
 	 * an exception. To show a prettier failure, without the exception stack trace, throw {@link TaskError} rather than
 	 * Error. When the build is complete, plays the success or failure sound configured with {@link Tasks#setSounds}, if
-	 * any, unless the --mute option is provided.
+	 * any, unless the --mute option is provided. Sounds are played in the background and ignore any player errors unless
+	 * the --debug option is provided.
 	 * @param {Tasks} tasks The build tasks.
 	 * @param {string} successMessage The message to display when all the tasks are successful.
 	 * @param {string} failureMessage The message to display when one of the tasks throws an exception.
@@ -133,7 +134,7 @@ export default class TaskCli {
 		try {
 			await buildFnAsync(commands, options);
 			this.#writeSuccess(successMessage, startTime);
-			this.#playSoundInBackground(tasks.successSound);
+			await this.#playSoundAsync(tasks.successSound, options);
 			return null;
 		}
 		catch (err) {
@@ -144,8 +145,7 @@ export default class TaskCli {
 
 			const failedTask = (err as ErrorWithFailedTask).failedTask ?? BUILD_FAILURE;
 			const failureSound = failedTask === BUILD_FAILURE ? tasks.failureSound : tasks.failureSoundFor(failedTask);
-			this.#playSoundInBackground(failureSound);
-
+			await this.#playSoundAsync(failureSound, options);
 			return failedTask;
 		}
 		finally {
@@ -170,9 +170,27 @@ export default class TaskCli {
 		}
 	}
 
-	#playSoundInBackground(filename?: string): void {
-		// Sound player is deliberately not 'await'ed so that sounds play in background
-		if (filename !== undefined) this.#audio.playSoundIgnoringErrorsAsync(filename);
+	async #playSoundAsync(filename: string | undefined, options: CommandLineOptions): Promise<void> {
+		if (filename === undefined || options.mute === true) return;
+
+		if (options.debug !== true) {
+			// Sound player is deliberately not 'await'ed so that sounds play in background
+			this.#audio.playSoundIgnoringErrorsAsync(filename);
+		}
+		else {
+			try {
+				await this.#audio.playSoundAsync(filename);
+			}
+			catch (err) {
+				ensure.error(err);
+				this.#stdout.write(
+					"\n" +
+					Colors.brightYellow.inverse(`   WARNING   `) + "\n" +
+					Colors.brightYellow(err.message) + "\n" +
+					Colors.yellow("Disable this warning with --mute, removing sounds, or removing --debug option") + "\n"
+				);
+			}
+		}
 	}
 
 	#analyzeCommandLine<T>(tasks: Tasks<T>, failureMessage: string, startTime: number) {
