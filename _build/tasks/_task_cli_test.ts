@@ -227,11 +227,47 @@ export default describe(() => {
 			]);
 		});
 
-		it("plays generic failure sound when the build fails");
+		it("plays generic failure sound when a task fails", async () => {
+			const { tasks, cli, audio } = createCli({
+				args: [ "error_task" ],
+			});
+			tasks.defineTask("error_task", () => {
+				throw new Error("irrelevant_message");
+			});
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: "failure.wav",
+			});
+
+			await runAsync({ cli, tasks, buildFnAsync: async () => {
+				await tasks.runTasksAsync([ "error_task" ], IRRELEVANT_OPTIONS);
+			}});
+
+			assert.equal(audio, [{ filename: "failure.wav", action: Audio.ACTION.START }]);
+		});
+
+		it("plays generic failure sound when the build fails outside of a task", async () => {
+			const { tasks, cli, audio } = createCli();
+			tasks.defineTask("default", IRRELEVANT_FN);
+			tasks.setSounds({
+				success: IRRELEVANT_FILENAME,
+				failure: "failure.wav",
+			});
+
+			await runAsync({ cli, tasks, buildFnAsync: () => {
+				throw new Error("irrelevant_message");
+			}});
+
+			assert.equal(audio, [{ filename: "failure.wav", action: Audio.ACTION.START }]);
+		});
 
 		it("plays task-specific failure sound when a task with a custom sound file fails");
 
 		it("doesn't play sounds when --mute option is set");
+
+		it("doesn't play sounds when displaying help");
+
+		it("doesn't play sounds when command-line parsing fails");
 
 		it("ignores errors when playing sounds");
 
