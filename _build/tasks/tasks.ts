@@ -184,6 +184,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * @returns {string | undefined} The failure sound file path for the task. If no task-specific failure sound has
 	 *   been defined, falls back to {@link Tasks#failureSound}. If no global failure sound has been configured either,
 	 *   returns undefined.
+	 * @throws {Error} Throws an error if the task hasn't been defined.
 	 */
 	failureSoundFor(taskName: string): string | undefined {
 		ensure.signature(arguments, [ String ]);
@@ -200,7 +201,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * @param {string[]} tasksToRun The names of the tasks to run.
 	 * @param {parms} parms An arbitrary object to provide to tasks when they run.
 	 * @returns {Promise<void>}
-	 * @throws Error Throws an error, without running any tasks, if any of the task names haven't been defined.
+	 * @throws {Error} Throws an error, without running any tasks, if any of the task names haven't been defined.
 	 */
 	async runTasksAsync(tasksToRun: string[], parms: T_TaskParameters): Promise<void> {
 		ensure.signature(arguments, [ Array, ANY_TYPE ]);
@@ -229,7 +230,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * Add a task.
 	 * @param {string} name The name of the task.
 	 * @param {() => void} fn The function to run when the task executes.
-	 * @throws Error Throws an error if the task name has already been used.
+	 * @throws {Error} Throws an error if the task name has already been used.
 	 */
 	defineTask(name: string, fn: TaskFunction<T_TaskParameters>): void {
 		ensure.signature(arguments, [ String, Function ]);
@@ -246,7 +247,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * @param {string[]} sourceFiles The files to compare to the task file.
 	 * @param {(parms) => void} fn The function to run when the task executes. It will be provided with the `parms`
 	 *   variable that was passed into {@link Tasks.runTasksAsync}.
-	 * @throws Error Throws an error if the task name has already been used.
+	 * @throws {Error} Throws an error if the task name has already been used.
 	 */
 	defineIncrementalTask(name: string, sourceFiles: string[], fn: TaskFunction<T_TaskParameters>): void {
 		ensure.signature(arguments, [ String, Array, Function ]);
@@ -288,7 +289,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * Set command-line options. An option without a `tasks` field is global; otherwise it applies to the named tasks.
 	 * @param {CommandLineOptionsSpec} options Option specifications. Each may include a `description` and a `tasks`
 	 *   array of previously defined task names. See {@link CommandLine#parse} for the parser fields.
-	 * @throws Error Throws an error if options have duplicate short names or name an undefined task.
+	 * @throws {Error} Throws an error if options have duplicate short names or name an undefined task.
 	 */
 	setCommandLineOptions(options: CommandLineOptionsSpec): void {
 		ensure.signature(arguments, [ Object ]);
@@ -317,7 +318,7 @@ export default class Tasks<T_TaskParameters> extends EventEmitter<{ task: [TaskO
 	 * @param {string} sounds.failure Path to the failure sound file used for tasks without an override.
 	 * @param {Object.<string, string>} [sounds.taskFailure] Failure sound file paths keyed by task name. These override
 	 *   `failure` for the named tasks.
-	 * @throws Error Throws an error if a task-specific failure sound names an undefined task.
+	 * @throws {Error} Throws an error if a task-specific failure sound names an undefined task.
 	 */
 	setSounds(sounds: { success: string; failure: string; taskFailure?: Record<string, string> }): void {
 		ensure.signature(arguments, [{ success: String, failure: String, taskFailure: [ undefined, Object ] }]);
