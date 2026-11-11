@@ -165,12 +165,12 @@ Starting 23 Oct 2026, this codebase has been developed with the assistance of LL
 
 ## Change History
 
-* *TO BE RELEASED:*
+* *11 Nov 2026:* Improved support for build-completion sounds
+  * TaskCli plays sounds when the build completes, if configured, and has a --mute option if sounds are configured. --debug displays a warning if sounds can't play for some reason (e.g., player not found, sound file not found). Otherwise, they play in the background and errors are ignored.
+  * Previously, the watch.ts script handled playing sounds. Now that it's built into TaskCli, the build.ts script does too. 
   * Added Platform class for platform information such as OS, node version, etc.
-  * Added Audio class for playing audio files. It shells out to a player. NOTE: Windows and Linux players only support .wav files at the time of this writing.
-  * Sounds can be specified on Tasks with .setSounds(). Various ways of getting sounds exist.
-  * TaskCli plays sounds when the build completes, if configured, and has a --mute option if sounds are configured.
-  * --debug displays a warning if sounds can't play for some reason (e.g., player not found, sound file not found). Otherwise, they play in the background and errors are ignored.
+  * Added Audio class for playing audio files. It shells out to a player program installed on the host operating system, and fails if it can't be found. ('afplay' on Mac, Powershell on Windows, and 'aplay' otherwise.) NOTE: Powershell and aplay only support .wav files at the time of this writing.
+  * Sounds can be specified on Tasks with .setSounds(). Added Various ways of getting sounds from Tasks.
 * *6 Nov 2026:* Reformatted elapsed time at end of build, and build failures now show elapsed time too.
 * *6 Nov 2026:* BREAKING CHANGE: Renamed Tasks.globalOptionsSpec --> Tasks.globalOptions
 * *5 Nov 2026:* BREAKING CHANGE: Command-line option specification has moved from Tasks.create() to Tasks.setCommandLineOptions(). Task-specific options are now supported and are listed in the command-line help.
